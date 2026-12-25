@@ -5,11 +5,12 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import subprocess
 import sys
 import urllib.error
 import urllib.request
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -42,6 +43,16 @@ def load_todos() -> list[dict]:
     return json.loads(TODOS_JSON.read_text(encoding="utf-8"))
 
 
+def format_due_badge(item: dict) -> str:
+    """Return a short timer tag if a task has a due timestamp."""
+    due = item.get("due_at")
+    if not due:
+        return ""
+    dt = datetime.fromisoformat(due)
+    status = "reminded" if item.get("reminded") else "due"
+    return f" ({status} {dt.strftime('%b %d %H:%M')})"
+
+
 def save_todos(items: list[dict]) -> None:
     """Persist to-do items to JSON and render a readable Markdown checklist."""
     TODOS_JSON.write_text(json.dumps(items, indent=2) + "\n", encoding="utf-8")
@@ -51,8 +62,45 @@ def save_todos(items: list[dict]) -> None:
     else:
         for idx, item in enumerate(items, start=1):
             mark = "x" if item.get("done") else " "
-            lines.append(f"- [{mark}] {idx}. {item['text']}")
+            lines.append(f"- [{mark}] {idx}. {item['text']}{format_due_badge(item)}")
     TODOS_MD.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def parse_due_spec(spec: str | None, now: datetime | None = None) -> str | None:
+    """Parse timer text like '30m', '2h', '21:45', or 'tomorrow 09:00' into ISO format."""
+    raw = (spec or "").strip()
+    if not raw or raw.lower() in {"none", "no timer"}:
+        return None
+    base = now or datetime.now()
+    lower = raw.lower()
+
+    rel = re.fullmatch(r"(\d+)\s*(m|min|mins|minute|minutes|h|hr|hrs|hour|hours)", lower)
+    if rel:
+        val = int(rel.group(1))
+        unit = rel.group(2)
+        delta = timedelta(minutes=val) if unit.startswith("m") else timedelta(hours=val)
+        return (base + delta).replace(microsecond=0).isoformat()
+
+    tmrw = re.fullmatch(r"tomorrow\s+(\d{1,2}):(\d{2})", lower)
+    if tmrw:
+        hh, mm = int(tmrw.group(1)), int(tmrw.group(2))
+        target = (base + timedelta(days=1)).replace(hour=hh, minute=mm, second=0, microsecond=0)
+        return target.isoformat()
+
+    clock = re.fullmatch(r"(\d{1,2}):(\d{2})", lower)
+    if clock:
+        hh, mm = int(clock.group(1)), int(clock.group(2))
+        target = base.replace(hour=hh, minute=mm, second=0, microsecond=0)
+        if target <= base:
+            target += timedelta(days=1)
+        return target.isoformat()
+
+    try:
+        return datetime.fromisoformat(raw).replace(microsecond=0).isoformat()
+    except ValueError as exc:
+        raise SystemExit(
+            f"Unsupported timer '{raw}'. Use e.g. 15m, 1h, 21:30, or 'tomorrow 09:00'."
+        ) from exc
 
 
 def send_alexa_notification(message: str) -> dict:
@@ -74,24 +122,49 @@ def send_alexa_notification(message: str) -> dict:
         raise RuntimeError(f"Notify Me API error {exc.code}: {err_body}") from exc
 
 
-def cmd_add(text: str, silent: bool = False) -> None:
-    """Add a task to the local list and send an Alexa notification."""
+def cmd_add(text: str, silent: bool = False, due_spec: str | None = None) -> None:
+    """Add a task to the local list (with optional timer) and send an Alexa notification."""
     cleaned = text.strip()
     if not cleaned:
         raise SystemExit("Task text cannot be empty.")
+    due_at = parse_due_spec(due_spec)
     items = load_todos()
-    items.append(
-        {
-            "text": cleaned,
-            "done": False,
-            "created_at": datetime.now().isoformat(timespec="seconds"),
-        }
-    )
+    entry: dict = {
+        "text": cleaned,
+        "done": False,
+        "created_at": datetime.now().isoformat(timespec="seconds"),
+    }
+    if due_at:
+        entry["due_at"] = due_at
+        entry["reminded"] = False
+    items.append(entry)
     save_todos(items)
-    print(f"Added #{len(items)}: {cleaned}")
+    print(f"Added #{len(items)}: {cleaned}{format_due_badge(entry)}")
     if not silent:
-        res = send_alexa_notification(f"Added to your to-do list: {cleaned}")
+        msg = f"Added to your to-do list: {cleaned}"
+        if due_at:
+            msg += f" (reminder at {datetime.fromisoformat(due_at).strftime('%H:%M')})"
+        res = send_alexa_notification(msg)
         print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
+
+
+def cmd_check_due(now: datetime | None = None) -> int:
+    """Notify Alexa for any uncompleted tasks whose timer has expired."""
+    current = now or datetime.now()
+    items = load_todos()
+    sent_count = 0
+    for item in items:
+        if item.get("done") or item.get("reminded") or not item.get("due_at"):
+            continue
+        if datetime.fromisoformat(item["due_at"]) <= current:
+            send_alexa_notification(f"Missed task reminder: {item['text']}")
+            item["reminded"] = True
+            item["reminded_at"] = current.isoformat(timespec="seconds")
+            sent_count += 1
+            print(f"Reminded: {item['text']}")
+    if sent_count:
+        save_todos(items)
+    return sent_count
 
 
 def _load_checked_index(index: int) -> tuple[list[dict], int]:
@@ -131,7 +204,7 @@ def cmd_list() -> None:
         return
     for idx, item in enumerate(items, start=1):
         box = "[x]" if item.get("done") else "[ ]"
-        print(f"{idx}. {box} {item['text']}")
+        print(f"{idx}. {box} {item['text']}{format_due_badge(item)}")
 
 
 def main() -> None:
@@ -140,6 +213,7 @@ def main() -> None:
 
     p_add = sub.add_parser("add", help="Add a new task and notify Alexa")
     p_add.add_argument("text", help="Task description")
+    p_add.add_argument("--in", dest="due_spec", help="Optional timer (e.g. 30m, 1h, 21:30)")
     p_add.add_argument("--no-notify", action="store_true", help="Skip sending Alexa notification")
 
     p_done = sub.add_parser("done", help="Mark a task completed by number")
@@ -153,11 +227,12 @@ def main() -> None:
     p_notify.add_argument("message", help="Notification text")
 
     sub.add_parser("list", help="List all tasks")
+    sub.add_parser("check-due", help="Send Echo alerts for missed/expired timers")
     sub.add_parser("ui", help="Open the desktop quick-add popup")
 
     args = parser.parse_args()
     if args.command == "add":
-        cmd_add(args.text, silent=args.no_notify)
+        cmd_add(args.text, silent=args.no_notify, due_spec=args.due_spec)
     elif args.command == "done":
         cmd_done(args.index, notify=args.notify)
     elif args.command == "remove":
@@ -169,6 +244,8 @@ def main() -> None:
         print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
     elif args.command == "list":
         cmd_list()
+    elif args.command == "check-due":
+        cmd_check_due()
     elif args.command == "ui":
         popup_path = BASE_DIR / "popup.pyw"
         exe = Path(sys.executable).with_name("pythonw.exe")

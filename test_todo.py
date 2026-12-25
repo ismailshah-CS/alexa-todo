@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import tempfile
 import unittest
+from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
@@ -85,6 +86,35 @@ class TodoTests(unittest.TestCase):
             todo.load_access_code()
         popup_mod.save_access_code("  nmac.NEWKEY999  ")
         self.assertEqual(todo.load_access_code(), "nmac.NEWKEY999")
+
+    def test_parse_due_spec_and_check_due(self) -> None:
+        base = datetime(2026, 12, 25, 21, 0, 0)
+        self.assertEqual(todo.parse_due_spec("No timer", now=base), None)
+        self.assertEqual(todo.parse_due_spec("30m", now=base), "2026-12-25T21:30:00")
+        self.assertEqual(todo.parse_due_spec("2h", now=base), "2026-12-25T23:00:00")
+        self.assertEqual(todo.parse_due_spec("22:15", now=base), "2026-12-25T22:15:00")
+        self.assertEqual(todo.parse_due_spec("20:00", now=base), "2026-12-26T20:00:00")
+        self.assertEqual(todo.parse_due_spec("Tomorrow 09:00", now=base), "2026-12-26T09:00:00")
+
+        todo.save_todos(
+            [
+                {"text": "Overdue open task", "done": False, "due_at": (base - timedelta(minutes=5)).isoformat(), "reminded": False},
+                {"text": "Overdue already done", "done": True, "due_at": (base - timedelta(minutes=5)).isoformat(), "reminded": False},
+                {"text": "Already reminded", "done": False, "due_at": (base - timedelta(minutes=5)).isoformat(), "reminded": True},
+                {"text": "Future task", "done": False, "due_at": (base + timedelta(minutes=15)).isoformat(), "reminded": False},
+            ]
+        )
+
+        with mock.patch("urllib.request.urlopen", return_value=FakeResponse(202, '{"sent":{"notification":"ok"}}')) as m_open:
+            sent = todo.cmd_check_due(now=base)
+            self.assertEqual(sent, 1)
+            self.assertEqual(m_open.call_count, 1)
+            payload = json.loads(m_open.call_args[0][0].data.decode("utf-8"))
+            self.assertIn("Overdue open task", payload["notification"])
+
+        items = todo.load_todos()
+        self.assertTrue(items[0]["reminded"])
+        self.assertFalse(items[3]["reminded"])
 
 
 if __name__ == "__main__":

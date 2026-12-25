@@ -24,8 +24,8 @@ Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pai
 
 ## How to Use
 
-* **Desktop Popup (Easiest):** Double-click **`Alexa Todo`** on your Desktop -> type a task -> press **Enter** (select a task anytime to click **Mark Done** or **Remove**).
-* **Terminal (`todo`):** Open CMD or PowerShell anywhere and run `todo add "Your task"`, `todo list`, or `todo done 1`.
+* **Desktop Popup (Easiest):** Double-click **`Alexa Todo`** on your Desktop -> type a task -> optionally pick a **Timer** (`10m`, `30m`, `1h`, `Tomorrow 09:00`) -> press **Enter**. If you don't mark it done before the timer expires, Alexa notifies you automatically!
+* **Terminal (`todo`):** Open CMD or PowerShell anywhere and run `todo add "Your task" --in 30m`, `todo list`, or `todo done 1`.
 * **Hear it on Echo:** When your Echo chimes and glows yellow, say **"Alexa, what did I miss?"**
 
 ---

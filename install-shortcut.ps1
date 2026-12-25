@@ -57,3 +57,13 @@ foreach ($Desktop in $DesktopPaths) {
         Write-Host "Created Desktop shortcut at $ShortcutPath"
     }
 }
+
+# 4. Register background Windows scheduled task (every 1 minute) for missed-task reminders
+$TaskName = "AlexaTodoReminder"
+$TaskCmd = "`"$PythonW`" `"$TodoPy`" check-due"
+schtasks /Create /F /SC MINUTE /MO 1 /TN $TaskName /TR $TaskCmd | Out-Null
+if ($LASTEXITCODE -eq 0) {
+    Write-Host "Registered background reminder check ($TaskName, every 1 min)"
+} else {
+    Write-Host "Note: Could not register background reminder task (you can still run 'todo check-due')."
+}

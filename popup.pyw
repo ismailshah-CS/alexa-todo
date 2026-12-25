@@ -1,4 +1,4 @@
-"""Minimal quick-add desktop popup for alexa-todo (reuses todo.py logic)."""
+"""Minimal quick-add desktop popup with optional missed-task timer alerts."""
 
 from __future__ import annotations
 
@@ -11,6 +11,8 @@ from tkinter import simpledialog, ttk
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import todo
 
+TIMER_PRESETS = ["No timer", "10m", "15m", "30m", "1h", "2h", "Tomorrow 09:00"]
+
 
 def save_access_code(code: str) -> None:
     """Write NOTIFY_ME_ACCESS_CODE into the local .env file."""
@@ -18,48 +20,24 @@ def save_access_code(code: str) -> None:
 
 
 class AlexaTodoPopup:
-    """Compact floating window to add tasks, toggle completion, and notify Echo."""
+    """Compact floating window to add tasks with optional timers and notify Echo."""
 
     def __init__(self, root: tk.Tk) -> None:
         self.root = root
         self.root.title("Alexa Todo")
-        self.root.geometry("420x400")
+        self.root.geometry("450x440")
         self.root.resizable(False, False)
         self.root.configure(bg="#fafafa")
 
-        # Center window on screen
         self.root.update_idletasks()
-        x = (self.root.winfo_screenwidth() - 420) // 2
-        y = (self.root.winfo_screenheight() - 400) // 3
-        self.root.geometry(f"420x400+{x}+{y}")
+        x = (self.root.winfo_screenwidth() - 450) // 2
+        y = (self.root.winfo_screenheight() - 440) // 3
+        self.root.geometry(f"450x440+{x}+{y}")
 
         self._build_ui()
         self.refresh_list()
         self.root.after(150, self.ensure_access_code)
-
-    def _prompt_and_save_key(self, title: str, prompt: str) -> bool:
-        """Ask the user for their Notify Me access code and persist it to .env."""
-        code = simpledialog.askstring(title, prompt, parent=self.root)
-        if code and code.strip():
-            save_access_code(code)
-            return True
-        return False
-
-    def ensure_access_code(self) -> None:
-        """Prompt once for the Notify Me access code if .env is not configured yet."""
-        try:
-            todo.load_access_code()
-            return
-        except RuntimeError:
-            pass
-
-        if self._prompt_and_save_key(
-            "One-Time Setup",
-            "Paste your Notify Me Access Code (from your email, starts with nmac.):",
-        ):
-            self.status_var.set("Access code saved to .env — ready!")
-        else:
-            self.status_var.set("Setup incomplete: click 'Set Key' to paste your Notify Me code.")
+        self.root.after(30_000, self._poll_due_tasks)
 
     def _build_ui(self) -> None:
         header = tk.Frame(self.root, bg="#fafafa", padx=16, pady=12)
@@ -114,6 +92,35 @@ class AlexaTodoPopup:
         )
         self.add_btn.pack(side="left", padx=(8, 0))
 
+        timer_row = tk.Frame(self.root, bg="#fafafa", padx=16)
+        timer_row.pack(fill="x", pady=(8, 0))
+
+        tk.Label(
+            timer_row,
+            text="Missed-task timer:",
+            font=("Segoe UI", 9),
+            fg="#52525b",
+            bg="#fafafa",
+        ).pack(side="left")
+
+        self.timer_var = tk.StringVar(value="No timer")
+        self.timer_box = ttk.Combobox(
+            timer_row,
+            textvariable=self.timer_var,
+            values=TIMER_PRESETS,
+            width=16,
+            font=("Segoe UI", 9),
+        )
+        self.timer_box.pack(side="left", padx=(8, 0))
+
+        tk.Label(
+            timer_row,
+            text="(or type e.g. 45m, 21:30)",
+            font=("Segoe UI", 8),
+            fg="#71717a",
+            bg="#fafafa",
+        ).pack(side="left", padx=(8, 0))
+
         self.status_var = tk.StringVar(value="Ready.")
         tk.Label(
             self.root,
@@ -152,11 +159,36 @@ class AlexaTodoPopup:
 
         self.root.bind("<Escape>", lambda _e: self.root.destroy())
 
+    def _prompt_and_save_key(self, title: str, prompt: str) -> bool:
+        """Ask the user for their Notify Me access code and persist it to .env."""
+        code = simpledialog.askstring(title, prompt, parent=self.root)
+        if code and code.strip():
+            save_access_code(code)
+            return True
+        return False
+
+    def ensure_access_code(self) -> None:
+        """Prompt once for the Notify Me access code if .env is not configured yet."""
+        try:
+            todo.load_access_code()
+            return
+        except RuntimeError:
+            pass
+
+        if self._prompt_and_save_key(
+            "One-Time Setup",
+            "Paste your Notify Me Access Code (from your email, starts with nmac.):",
+        ):
+            self.status_var.set("Access code saved to .env — ready!")
+        else:
+            self.status_var.set("Setup incomplete: click 'Set Key' to paste your Notify Me code.")
+
     def refresh_list(self) -> None:
         self.listbox.delete(0, tk.END)
         for idx, item in enumerate(todo.load_todos(), start=1):
             mark = "✓" if item.get("done") else "○"
-            self.listbox.insert(tk.END, f" {mark}  {idx}. {item['text']}")
+            due_tag = todo.format_due_badge(item)
+            self.listbox.insert(tk.END, f" {mark}  {idx}. {item['text']}{due_tag}")
 
     def _set_busy(self, busy: bool, msg: str) -> None:
         state = "disabled" if busy else "normal"
@@ -169,12 +201,19 @@ class AlexaTodoPopup:
         if not text:
             self.status_var.set("Enter a task first.")
             return
+        timer_spec = self.timer_var.get().strip()
+        try:
+            todo.parse_due_spec(timer_spec)
+        except SystemExit as err:
+            self.status_var.set(str(err))
+            return
+
         self.task_var.set("")
         self._set_busy(True, "Saving & pinging Echo...")
 
         def worker() -> None:
             try:
-                todo.cmd_add(text, silent=False)
+                todo.cmd_add(text, silent=False, due_spec=timer_spec)
                 self.root.after(0, self._on_add_done, f"Added & Echo notified: {text}")
             except Exception as exc:  # noqa: BLE001
                 self.root.after(0, self._on_add_done, f"Error: {exc}")
@@ -185,6 +224,23 @@ class AlexaTodoPopup:
         self._set_busy(False, status)
         self.refresh_list()
         self.entry.focus_set()
+
+    def _poll_due_tasks(self) -> None:
+        """Check for overdue tasks every 30s while the popup stays open."""
+        def worker() -> None:
+            try:
+                count = todo.cmd_check_due()
+                if count:
+                    self.root.after(0, self._on_due_reminded, count)
+            except Exception:  # noqa: BLE001
+                pass
+
+        threading.Thread(target=worker, daemon=True).start()
+        self.root.after(30_000, self._poll_due_tasks)
+
+    def _on_due_reminded(self, count: int) -> None:
+        self.refresh_list()
+        self.status_var.set(f"Sent {count} missed-task reminder(s) to Echo!")
 
     def _selected_index(self) -> int | None:
         sel = self.listbox.curselection()
