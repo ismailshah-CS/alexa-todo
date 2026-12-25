@@ -21,7 +21,7 @@
 
 ### Step 2: Connect Your Alexa (One-Time Setup)
 1. Open the **Amazon Alexa** app on your phone -> tap **More** -> **Skills & Games**.
-2. Search for **Notify Me**, tap **Enable to Use**, sign in with your Amazon account, and **allow notifications**.
+2. Search for **Notify Me** *(by **Thomptronics**)*, tap **Enable to Use**, sign in with your Amazon account, and **allow notifications**.
 3. Say **"Alexa, open Notify Me"** out loud to your Echo speaker.
 4. Check the **email linked to your Amazon account** *(check Spam/Promotions if you don't see it)* and copy the code starting with `nmac.`.
 5. In **EchoNote**, open **Providers** -> **Amazon Alexa · Notify Me**:
@@ -38,6 +38,19 @@
 * **Hear your tasks on Alexa:** When your Echo chimes or glows yellow, say **"Alexa, what are my notifications?"**
 * **Finish or remove a task:** Tick the checkbox next to a task when done, or click **Remove**. Use **All / Active / With Timer / Completed** to filter your list.
 * **Change the app theme:** Open **Settings** on the left and choose **System**, **Windows 11 (Default)**, **Light (Pastel Grid)**, or **Dark (PixelNote)** under **Choose your mode**.
+
+---
+
+## Important Links
+
+| What you need | Link |
+| :--- | :--- |
+| **Download EchoNote (Windows)** | [EchoNote-Windows.zip (Latest)](https://github.com/ismailshah-CS/echonote/releases/latest/download/EchoNote-Windows.zip) |
+| **All Versions & Updates** | [GitHub Releases](https://github.com/ismailshah-CS/echonote/releases) |
+| **Need Help / Report an Issue** | [GitHub Issues](https://github.com/ismailshah-CS/echonote/issues) |
+| **Alexa Notify Me Guide** | [notifymyecho.com](https://www.notifymyecho.com/) |
+| **Alexa Spoken Voice (Optional)** | [voicemonkey.io](https://voicemonkey.io/) · [Dashboard](https://app.voicemonkey.io/) |
+| **Home Assistant (Optional)** | [home-assistant.io](https://www.home-assistant.io/) |
 
 ---
 
