@@ -1,10 +1,10 @@
-<# Builds a self-contained AlexaTodo-Windows.zip with signed Python 3.10 embeddable runtime. #>
+<# Builds a self-contained EchoNote-Windows.zip with signed Python 3.10 embeddable runtime. #>
 $ErrorActionPreference = "Stop"
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $BuildRoot = Join-Path $RepoDir "build\portable"
-$AppDir = Join-Path $BuildRoot "AlexaTodo"
+$AppDir = Join-Path $BuildRoot "EchoNote"
 $DistDir = Join-Path $RepoDir "dist"
-$OutZip = Join-Path $DistDir "AlexaTodo-Windows.zip"
+$OutZip = Join-Path $DistDir "EchoNote-Windows.zip"
 $RuntimeZip = Join-Path $BuildRoot "python-3.10.11-embed-amd64.zip"
 
 if (Test-Path $AppDir) { Remove-Item -Recurse -Force $AppDir }
@@ -17,8 +17,7 @@ if (-not (Test-Path $RuntimeZip)) {
 
 Expand-Archive -Force -Path $RuntimeZip -DestinationPath (Join-Path $AppDir "runtime")
 
-# Copy only clean app files (never .env or personal todos)
-Copy-Item (Join-Path $RepoDir "app.py"), (Join-Path $RepoDir "todo.py"), (Join-Path $RepoDir "Alexa Todo.vbs"), (Join-Path $RepoDir ".env.example") -Destination $AppDir
+Copy-Item (Join-Path $RepoDir "app.py"), (Join-Path $RepoDir "todo.py"), (Join-Path $RepoDir "EchoNote.vbs"), (Join-Path $RepoDir ".env.example") -Destination $AppDir
 Copy-Item (Join-Path $RepoDir "ui\index.html") -Destination (Join-Path $AppDir "ui")
 Copy-Item (Join-Path $RepoDir "assets\app-icon.ico"), (Join-Path $RepoDir "assets\app-icon.png") -Destination (Join-Path $AppDir "assets")
 

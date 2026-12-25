@@ -1,14 +1,14 @@
-<# Installs global `todo` command (CMD + PowerShell) and Desktop shortcut for alexa-todo. #>
+﻿<# Installs global `todo` command (CMD + PowerShell) and Desktop shortcut for EchoNote. #>
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $TodoPy = Join-Path $RepoDir "todo.py"
-$PopupPyw = Join-Path $RepoDir "popup.pyw"
+$AppPy = Join-Path $RepoDir "app.py"
 $IconIco = Join-Path $RepoDir "assets\app-icon.ico"
 
 $PythonExe = (Get-Command python.exe).Source
 $PythonW = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
 if (-not $PythonW) { $PythonW = $PythonExe }
 
-# 1. Install todo.cmd into Python's Scripts folder (on user PATH -> works in CMD, PowerShell, Win+R)
+# 1. Install todo.cmd into Python's Scripts folder (on user PATH)
 $ScriptsDir = Join-Path (Split-Path -Parent $PythonExe) "Scripts"
 if (Test-Path $ScriptsDir) {
     $CmdShim = Join-Path $ScriptsDir "todo.cmd"
@@ -39,7 +39,7 @@ function todo {
     Write-Host "Added 'todo' command to $PROFILE"
 }
 
-# 3. Create Desktop shortcut on both known Desktop paths (OneDrive + local Desktop)
+# 3. Create EchoNote Desktop shortcut (and clean old 'Alexa Todo.lnk' if present)
 $DesktopPaths = @(
     [Environment]::GetFolderPath("Desktop"),
     (Join-Path $env:USERPROFILE "Desktop")
@@ -48,24 +48,25 @@ $DesktopPaths = @(
 $Wsh = New-Object -ComObject WScript.Shell
 foreach ($Desktop in $DesktopPaths) {
     if (Test-Path $Desktop) {
-        $ShortcutPath = Join-Path $Desktop "Alexa Todo.lnk"
+        $OldShortcut = Join-Path $Desktop "Alexa Todo.lnk"
+        if (Test-Path $OldShortcut) { Remove-Item -Force $OldShortcut }
+        $ShortcutPath = Join-Path $Desktop "EchoNote.lnk"
         $Sc = $Wsh.CreateShortcut($ShortcutPath)
         $Sc.TargetPath = $PythonW
-        $Sc.Arguments = "`"$PopupPyw`""
+        $Sc.Arguments = "`"$AppPy`""
         $Sc.WorkingDirectory = $RepoDir
         if (Test-Path $IconIco) { $Sc.IconLocation = $IconIco }
-        $Sc.Description = "Quick-add tasks and notify Amazon Echo"
+        $Sc.Description = "EchoNote — To-do & Alexa / Home Assistant alerts"
         $Sc.Save()
         Write-Host "Created Desktop shortcut at $ShortcutPath"
     }
 }
 
-# 4. Register background Windows scheduled task (every 1 minute) for missed-task reminders
-$TaskName = "AlexaTodoReminder"
+# 4. Register 1-minute background timer check (and clean old task name)
+schtasks /Delete /F /TN "AlexaTodoReminder" 2>$null | Out-Null
+$TaskName = "EchoNoteReminder"
 $TaskCmd = "`"$PythonW`" `"$TodoPy`" check-due"
 schtasks /Create /F /SC MINUTE /MO 1 /TN $TaskName /TR $TaskCmd | Out-Null
 if ($LASTEXITCODE -eq 0) {
     Write-Host "Registered background reminder check ($TaskName, every 1 min)"
-} else {
-    Write-Host "Note: Could not register background reminder task (you can still run 'todo check-due')."
 }

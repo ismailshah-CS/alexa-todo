@@ -16,7 +16,7 @@ from pathlib import Path
 BASE_DIR = Path(__file__).resolve().parent
 RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
 if getattr(sys, "frozen", False):
-    DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AlexaTodo"
+    DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "EchoNote"
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 else:
     DATA_DIR = BASE_DIR
@@ -205,7 +205,7 @@ def send_home_assistant(message: str, cfg: dict[str, str] | None = None) -> dict
     service = (data.get("HA_SERVICE", "").strip() or "persistent_notification/create").strip("/")
     if "/" not in service:
         raise RuntimeError("HA_SERVICE must be 'domain/service', e.g. notify/alexa_media")
-    payload: dict = {"message": message, "title": "Alexa Todo"}
+    payload: dict = {"message": message, "title": "EchoNote"}
     entity_id = data.get("HA_ENTITY_ID", "").strip()
     if entity_id:
         payload["target"] = [e.strip() for e in entity_id.split(",") if e.strip()]

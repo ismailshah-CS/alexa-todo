@@ -166,7 +166,7 @@ class AppHandler(BaseHTTPRequestHandler):
                 provider = m_test.group(1)
                 res = todo.send_via_provider(
                     provider,
-                    f"Test alert from Alexa Todo PC App ({provider.replace('_', ' ')}).",
+                    f"Test alert from EchoNote ({provider.replace('_', ' ')}).",
                 )
                 self._send_json(HTTPStatus.OK, {"ok": True, "result": res})
                 return
@@ -225,7 +225,7 @@ def ensure_background_integration() -> None:
 
     try:
         subprocess.run(
-            ["schtasks", "/Create", "/F", "/SC", "MINUTE", "/MO", "1", "/TN", "AlexaTodoReminder", "/TR", task_cmd],
+            ["schtasks", "/Create", "/F", "/SC", "MINUTE", "/MO", "1", "/TN", "EchoNoteReminder", "/TR", task_cmd],
             stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL,
             creationflags=flags,
@@ -239,7 +239,7 @@ def ensure_background_integration() -> None:
         ps_script = (
             '$W=New-Object -ComObject WScript.Shell;'
             'foreach($d in @([Environment]::GetFolderPath("Desktop"),(Join-Path $env:USERPROFILE "Desktop"))|Select -Unique){'
-            'if(Test-Path $d){$p=Join-Path $d "Alexa Todo.lnk";'
+            'if(Test-Path $d){$p=Join-Path $d "EchoNote.lnk";'
             'if(-not (Test-Path $p)){$s=$W.CreateShortcut($p);'
             f'$s.TargetPath="{sc_target}";$s.Arguments=\'{sc_args}\';$s.WorkingDirectory="{BASE_DIR}";'
             + (f'$s.IconLocation="{icon_arg}";' if icon_arg else "")
@@ -281,7 +281,7 @@ def main() -> None:
 
     edge = find_edge_exe()
     if edge:
-        profile_dir = Path(os.environ.get("LocalAppData", str(BASE_DIR))) / "AlexaTodoAppProfile"
+        profile_dir = Path(os.environ.get("LocalAppData", str(BASE_DIR))) / "EchoNoteAppProfile"
         profile_dir.mkdir(parents=True, exist_ok=True)
         proc = subprocess.Popen(
             [
