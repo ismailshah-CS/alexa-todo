@@ -5,6 +5,8 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import subprocess
+import sys
 import urllib.error
 import urllib.request
 from datetime import datetime
@@ -151,6 +153,7 @@ def main() -> None:
     p_notify.add_argument("message", help="Notification text")
 
     sub.add_parser("list", help="List all tasks")
+    sub.add_parser("ui", help="Open the desktop quick-add popup")
 
     args = parser.parse_args()
     if args.command == "add":
@@ -166,6 +169,11 @@ def main() -> None:
         print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
     elif args.command == "list":
         cmd_list()
+    elif args.command == "ui":
+        popup_path = BASE_DIR / "popup.pyw"
+        exe = Path(sys.executable).with_name("pythonw.exe")
+        launcher = str(exe if exe.exists() else sys.executable)
+        subprocess.Popen([launcher, str(popup_path)], cwd=str(BASE_DIR))
 
 
 if __name__ == "__main__":

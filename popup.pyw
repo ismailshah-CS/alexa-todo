@@ -1,0 +1,185 @@
+"""Minimal quick-add desktop popup for alexa-todo (reuses todo.py logic)."""
+
+from __future__ import annotations
+
+import threading
+import tkinter as tk
+from tkinter import ttk
+
+import todo
+
+
+class AlexaTodoPopup:
+    """Compact floating window to add tasks, toggle completion, and notify Echo."""
+
+    def __init__(self, root: tk.Tk) -> None:
+        self.root = root
+        self.root.title("Alexa Todo")
+        self.root.geometry("420x400")
+        self.root.resizable(False, False)
+        self.root.configure(bg="#fafafa")
+
+        # Center window on screen
+        self.root.update_idletasks()
+        x = (self.root.winfo_screenwidth() - 420) // 2
+        y = (self.root.winfo_screenheight() - 400) // 3
+        self.root.geometry(f"420x400+{x}+{y}")
+
+        self._build_ui()
+        self.refresh_list()
+
+    def _build_ui(self) -> None:
+        header = tk.Frame(self.root, bg="#fafafa", padx=16, pady=12)
+        header.pack(fill="x")
+
+        tk.Label(
+            header,
+            text="ALEXA TODO",
+            font=("Consolas", 12, "bold"),
+            fg="#18181b",
+            bg="#fafafa",
+        ).pack(side="left")
+
+        tk.Label(
+            header,
+            text="Enter to add + chime",
+            font=("Segoe UI", 9),
+            fg="#71717a",
+            bg="#fafafa",
+        ).pack(side="right")
+
+        entry_row = tk.Frame(self.root, bg="#fafafa", padx=16)
+        entry_row.pack(fill="x")
+
+        self.task_var = tk.StringVar()
+        self.entry = tk.Entry(
+            entry_row,
+            textvariable=self.task_var,
+            font=("Segoe UI", 11),
+            relief="solid",
+            bd=1,
+            bg="#ffffff",
+            fg="#18181b",
+        )
+        self.entry.pack(side="left", fill="x", expand=True, ipady=6)
+        self.entry.bind("<Return>", lambda _e: self.on_add())
+        self.entry.focus_set()
+
+        self.add_btn = tk.Button(
+            entry_row,
+            text="Add",
+            font=("Segoe UI", 10, "bold"),
+            bg="#18181b",
+            fg="#ffffff",
+            activebackground="#27272a",
+            activeforeground="#ffffff",
+            relief="flat",
+            padx=14,
+            pady=5,
+            cursor="hand2",
+            command=self.on_add,
+        )
+        self.add_btn.pack(side="left", padx=(8, 0))
+
+        self.status_var = tk.StringVar(value="Ready.")
+        tk.Label(
+            self.root,
+            textvariable=self.status_var,
+            font=("Consolas", 9),
+            fg="#52525b",
+            bg="#fafafa",
+            anchor="w",
+            padx=16,
+            pady=8,
+        ).pack(fill="x")
+
+        list_frame = tk.Frame(self.root, bg="#fafafa", padx=16)
+        list_frame.pack(fill="both", expand=True)
+
+        self.listbox = tk.Listbox(
+            list_frame,
+            font=("Segoe UI", 10),
+            bg="#ffffff",
+            fg="#18181b",
+            selectbackground="#e4e4e7",
+            selectforeground="#18181b",
+            relief="solid",
+            bd=1,
+            activestyle="none",
+        )
+        self.listbox.pack(fill="both", expand=True)
+
+        footer = tk.Frame(self.root, bg="#fafafa", padx=16, pady=12)
+        footer.pack(fill="x")
+
+        ttk.Button(footer, text="Mark Done", command=self.on_done).pack(side="left")
+        ttk.Button(footer, text="Remove", command=self.on_remove).pack(side="left", padx=(8, 0))
+        ttk.Button(footer, text="Close (Esc)", command=self.root.destroy).pack(side="right")
+
+        self.root.bind("<Escape>", lambda _e: self.root.destroy())
+
+    def refresh_list(self) -> None:
+        self.listbox.delete(0, tk.END)
+        for idx, item in enumerate(todo.load_todos(), start=1):
+            mark = "✓" if item.get("done") else "○"
+            self.listbox.insert(tk.END, f" {mark}  {idx}. {item['text']}")
+
+    def _set_busy(self, busy: bool, msg: str) -> None:
+        state = "disabled" if busy else "normal"
+        self.add_btn.configure(state=state)
+        self.entry.configure(state=state)
+        self.status_var.set(msg)
+
+    def on_add(self) -> None:
+        text = self.task_var.get().strip()
+        if not text:
+            self.status_var.set("Enter a task first.")
+            return
+        self.task_var.set("")
+        self._set_busy(True, "Saving & pinging Echo...")
+
+        def worker() -> None:
+            try:
+                todo.cmd_add(text, silent=False)
+                self.root.after(0, self._on_add_done, f"Added & Echo notified: {text}")
+            except Exception as exc:  # noqa: BLE001
+                self.root.after(0, self._on_add_done, f"Error: {exc}")
+
+        threading.Thread(target=worker, daemon=True).start()
+
+    def _on_add_done(self, status: str) -> None:
+        self._set_busy(False, status)
+        self.refresh_list()
+        self.entry.focus_set()
+
+    def _selected_index(self) -> int | None:
+        sel = self.listbox.curselection()
+        return sel[0] + 1 if sel else None
+
+    def on_done(self) -> None:
+        idx = self._selected_index()
+        if idx is None:
+            self.status_var.set("Select a task to mark done.")
+            return
+        todo.cmd_done(idx, notify=False)
+        self.refresh_list()
+        self.status_var.set(f"Marked #{idx} done.")
+
+    def on_remove(self) -> None:
+        idx = self._selected_index()
+        if idx is None:
+            self.status_var.set("Select a task to remove.")
+            return
+        todo.cmd_remove(idx)
+        self.refresh_list()
+        self.status_var.set(f"Removed #{idx}.")
+
+
+def main() -> None:
+    root = tk.Tk()
+    AlexaTodoPopup(root)
+    root.mainloop()
+
+
+if __name__ == "__main__":
+    main()

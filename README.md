@@ -4,7 +4,7 @@
 
 # alexa-todo
 
-**A minimal Python CLI that saves your tasks locally and chimes your Amazon Echo.**
+**A minimal Python CLI & quick-add popup that saves tasks locally and chimes your Amazon Echo.**
 
 `Python 3.10+` · `Zero Dependencies` · `Notify Me API`
 
@@ -12,13 +12,13 @@
 
 ---
 
-Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pairs a local Markdown/JSON checklist with the **Notify Me** skill—giving you a yellow-ring alert on your Echo whenever you add a task from your terminal.
+Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pairs a local Markdown/JSON checklist with the **Notify Me** skill—giving you a yellow-ring alert on your Echo whenever you add a task from your terminal or desktop popup.
 
 ```powershell
-python todo.py add "Ship weekend build"   # saves locally + pings Echo
-python todo.py list                       # show tasks
-python todo.py done 1                     # mark complete
-python todo.py notify "Take a break"      # direct Echo alert
+todo add "Ship weekend build"   # saves locally + pings Echo
+todo ui                           # opens quick-add desktop popup
+todo list                         # show tasks
+todo done 1                       # mark complete
 ```
 
 ---
@@ -49,4 +49,9 @@ cd alexa-todo
 copy .env.example .env
 ```
 
-3. Paste `NOTIFY_ME_ACCESS_CODE=nmac.YOUR_CODE` into `.env` and run `python -m unittest -v test_todo.py`.
+3. Paste `NOTIFY_ME_ACCESS_CODE=nmac.YOUR_CODE` into `.env`, install shortcuts (optional), and run tests:
+
+```powershell
+.\install-shortcut.ps1           # adds global `todo` command + Desktop popup icon
+python -m unittest -v test_todo.py
+```
