@@ -18,9 +18,15 @@ Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pai
 
 1. **Get your Alexa code:** Open the **Amazon Alexa** app → enable the **Notify Me** skill → say *"Alexa, open Notify Me"* and copy the code from your email.
 2. **Download & double-click `Setup.bat`:** Click **Code → Download ZIP** above, extract the folder, and double-click **`Setup.bat`** *(requires Python 3.10+)*.
-3. **Paste your code once:** When the **`Alexa Todo`** popup opens, paste your code — then type any task and press **Enter** to chime your Echo.
+3. **Paste your code once:** When the **`Alexa Todo`** popup opens, paste your code and you're done.
 
-*(A **`Alexa Todo`** icon is also added to your Desktop, and `todo` works from any CMD/PowerShell window.)*
+---
+
+## How to Use
+
+* **Desktop Popup (Easiest):** Double-click **`Alexa Todo`** on your Desktop -> type a task -> press **Enter** (select a task anytime to click **Mark Done** or **Remove**).
+* **Terminal (`todo`):** Open CMD or PowerShell anywhere and run `todo add "Your task"`, `todo list`, or `todo done 1`.
+* **Hear it on Echo:** When your Echo chimes and glows yellow, say **"Alexa, what did I miss?"**
 
 ---
 
