@@ -13,16 +13,17 @@
 ## Get Started in 2 Easy Steps
 
 ### Step 1: Download & Open
-1. Click here to download: [**Download EchoNote for Windows**](https://github.com/ismailshah-CS/echonote/releases/latest) *(choose **`EchoNote-Windows.zip`**)*.
-2. Right-click the downloaded `.zip` file -> **Extract All**.
-3. Open the extracted **`EchoNote`** folder and double-click **`EchoNote`** *(shown as `EchoNote.vbs` if file extensions are turned on)*.
-   * *No installer or Python setup needed. On first run, it automatically creates an **`EchoNote`** shortcut on your Desktop and sets up 1-minute background timer checks.*
+1. Click here to download directly: [**Download EchoNote for Windows**](https://github.com/ismailshah-CS/echonote/releases/latest/download/EchoNote-Windows.zip).
+2. Open your **Downloads** folder, right-click **`EchoNote-Windows.zip`**, and click **Extract All...** -> **Extract**.
+3. Open the extracted **`EchoNote`** folder *(if you see an `EchoNote-Windows` folder first, open it and then open **`EchoNote`** inside)*, then double-click **`EchoNote`** *(shown as `EchoNote.vbs` if file extensions are turned on)*.
+   * *If Windows asks "Do you want to open this file?", click **Open** (or **More info -> Run anyway**).*
+   * *No installer or extra software needed. On first run, it automatically puts an **`EchoNote`** icon on your Desktop and sets up 1-minute background timer checks.*
 
 ### Step 2: Connect Your Alexa (One-Time Setup)
 1. Open the **Amazon Alexa** app on your phone -> tap **More** -> **Skills & Games**.
-2. Search for **Notify Me**, tap **Enable to Use**, and sign in with your Amazon account.
+2. Search for **Notify Me**, tap **Enable to Use**, sign in with your Amazon account, and **allow notifications**.
 3. Say **"Alexa, open Notify Me"** out loud to your Echo speaker.
-4. Check your email for the code starting with `nmac.` and copy it.
+4. Check the **email linked to your Amazon account** *(check Spam/Promotions if you don't see it)* and copy the code starting with `nmac.`.
 5. In **EchoNote**, open **Providers** -> **Amazon Alexa · Notify Me**:
    * Paste the code into **Access Code**.
    * Turn **Enabled** **ON**.
@@ -33,7 +34,7 @@
 ## How to Use EchoNote
 
 * **Add a task:** Open **Tasks**, type what you need to do, and press **Enter** (or click **Add Task**). Your Alexa chimes right away.
-* **Set a reminder timer:** Pick a **Reminder timer** (`In 10 minutes`, `In 30 minutes`, `In 1 hour`, `In 2 hours`, `Tomorrow 9:00 AM`, or **Pick date & time**) before adding the task. If it isn't checked off before time runs out, Alexa reminds you automatically. *(You can also click **Check Timers** at the top anytime.)*
+* **Set a reminder timer:** Pick a **Reminder timer** (`In 10 minutes`, `In 30 minutes`, `In 1 hour`, `In 2 hours`, `Tomorrow 9:00 AM`, or **Pick date & time**) before adding the task. If it isn't checked off before time runs out, Alexa reminds you automatically *(keep your PC powered on for scheduled timers to send)*.
 * **Hear your tasks on Alexa:** When your Echo chimes or glows yellow, say **"Alexa, what are my notifications?"**
 * **Finish or remove a task:** Tick the checkbox next to a task when done, or click **Remove**. Use **All / Active / With Timer / Completed** to filter your list.
 * **Change the app theme:** Open **Settings** on the left and choose **System**, **Windows 11 (Default)**, **Light (Pastel Grid)**, or **Dark (PixelNote)** under **Choose your mode**.
