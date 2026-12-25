@@ -3,3 +3,6 @@ __pycache__/
 *.pyc
 todos.json
 todos.md
+build/
+dist/
+*.spec

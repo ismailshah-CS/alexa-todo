@@ -1,4 +1,4 @@
-"""Local Windows Fluent desktop app server and Edge app-window launcher."""
+"""Local Windows Fluent desktop app server, CLI router, and Edge app-window launcher."""
 
 from __future__ import annotations
 
@@ -16,7 +16,11 @@ from pathlib import Path
 from urllib.parse import urlparse
 
 BASE_DIR = Path(__file__).resolve().parent
-UI_HTML = BASE_DIR / "ui" / "index.html"
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
+UI_HTML = RESOURCE_DIR / "ui" / "index.html"
+ICON_PNG = RESOURCE_DIR / "assets" / "app-icon.png"
+ICON_ICO = RESOURCE_DIR / "assets" / "app-icon.ico"
+
 sys.path.insert(0, str(BASE_DIR))
 import todo  # noqa: E402
 
@@ -37,6 +41,7 @@ def build_state_payload() -> dict:
     return {
         "tasks": todo.load_todos(),
         "enabled_providers": enabled,
+        "data_dir": str(todo.DATA_DIR),
         "providers": {
             "notify_me": {
                 "enabled": "notify_me" in enabled,
@@ -61,38 +66,44 @@ def build_state_payload() -> dict:
 
 
 class AppHandler(BaseHTTPRequestHandler):
-    """Serve the Fluent UI and JSON REST endpoints on localhost."""
+    """Serve the Fluent UI, icon assets, and JSON REST endpoints on localhost."""
 
     protocol_version = "HTTP/1.1"
 
     def log_message(self, format: str, *args: object) -> None:
         return
 
-    def _send_json(self, status: int, data: dict) -> None:
-        raw = json.dumps(data).encode("utf-8")
+    def _send_bytes(self, status: int, content_type: str, data: bytes) -> None:
         self.send_response(status)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(raw)
+        self.wfile.write(data)
+
+    def _send_json(self, status: int, data: dict) -> None:
+        self._send_bytes(
+            status,
+            "application/json; charset=utf-8",
+            json.dumps(data).encode("utf-8"),
+        )
 
     def _read_json_body(self) -> dict:
         length = int(self.headers.get("Content-Length", "0"))
         if length <= 0:
             return {}
-        raw = self.rfile.read(length).decode("utf-8")
-        return json.loads(raw)
+        return json.loads(self.rfile.read(length).decode("utf-8"))
 
     def do_GET(self) -> None:  # noqa: N802
         parsed = urlparse(self.path)
         if parsed.path in {"/", "/index.html"}:
-            html = UI_HTML.read_bytes()
-            self.send_response(HTTPStatus.OK)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(html)))
-            self.end_headers()
-            self.wfile.write(html)
+            self._send_bytes(HTTPStatus.OK, "text/html; charset=utf-8", UI_HTML.read_bytes())
+            return
+        if parsed.path == "/assets/app-icon.png" and ICON_PNG.is_file():
+            self._send_bytes(HTTPStatus.OK, "image/png", ICON_PNG.read_bytes())
+            return
+        if parsed.path in {"/favicon.ico", "/assets/app-icon.ico"} and ICON_ICO.is_file():
+            self._send_bytes(HTTPStatus.OK, "image/x-icon", ICON_ICO.read_bytes())
             return
         if parsed.path == "/api/state":
             self._send_json(HTTPStatus.OK, build_state_payload())
@@ -140,7 +151,6 @@ class AppHandler(BaseHTTPRequestHandler):
                 ):
                     if key in body and body[key] is not None:
                         val = str(body[key]).strip()
-                        # Only overwrite secrets when user actually supplied a non-empty value
                         if key in {"NOTIFY_ME_ACCESS_CODE", "VOICE_MONKEY_URL", "HA_TOKEN"} and not val:
                             continue
                         updates[key] = val
@@ -193,6 +203,30 @@ def find_edge_exe() -> str | None:
     return None
 
 
+def ensure_frozen_background_task() -> None:
+    """When running as standalone AlexaTodo.exe, register the 1-min reminder task silently."""
+    if not getattr(sys, "frozen", False) or os.name != "nt":
+        return
+    flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+    cmd = [
+        "schtasks",
+        "/Create",
+        "/F",
+        "/SC",
+        "MINUTE",
+        "/MO",
+        "1",
+        "/TN",
+        "AlexaTodoReminder",
+        "/TR",
+        f'"{sys.executable}" check-due',
+    ]
+    try:
+        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
+    except Exception:  # noqa: BLE001
+        pass
+
+
 def _due_poll_loop(stop_event: threading.Event) -> None:
     """Background loop checking expired task timers every 30s while app is open."""
     while not stop_event.wait(30):
@@ -203,6 +237,11 @@ def _due_poll_loop(stop_event: threading.Event) -> None:
 
 
 def main() -> None:
+    if len(sys.argv) > 1:
+        todo.main()
+        return
+
+    ensure_frozen_background_task()
     server = ThreadingHTTPServer(("127.0.0.1", 0), AppHandler)
     port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/"
@@ -219,7 +258,7 @@ def main() -> None:
             [
                 edge,
                 f"--app={url}",
-                "--window-size=940,660",
+                "--window-size=960,680",
                 f"--user-data-dir={profile_dir}",
                 "--no-first-run",
                 "--no-default-browser-check",

@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="color-scheme" content="light dark" />
   <title>Alexa &amp; Home Assistant Todo</title>
+  <link rel="icon" type="image/png" href="/assets/app-icon.png" />
   <style>
     :root {
       color-scheme: light dark;
@@ -112,16 +113,14 @@
       gap: 10px;
     }
 
-    .brand-icon {
-      width: 28px;
-      height: 28px;
-      border-radius: 7px;
-      background: var(--accent);
-      color: var(--accent-fg);
-      display: grid;
-      place-items: center;
-      font-weight: 700;
-      font-size: 14px;
+    .brand-img {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      object-fit: contain;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      padding: 2px;
       flex-shrink: 0;
     }
 
@@ -257,13 +256,42 @@
     }
 
     .composer {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .composer-row {
       display: grid;
-      grid-template-columns: 1fr 150px auto;
+      grid-template-columns: 1fr auto;
       gap: 10px;
       align-items: center;
     }
 
-    input[type="text"], input[type="password"], input[type="url"], select {
+    .timer-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .timer-label {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      white-space: nowrap;
+    }
+
+    .timer-select {
+      width: auto;
+      min-width: 155px;
+    }
+
+    .timer-dt {
+      width: auto;
+      min-width: 205px;
+    }
+
+    input[type="text"], input[type="password"], input[type="url"], input[type="datetime-local"], select {
       font: inherit;
       font-size: 13.5px;
       padding: 8px 11px;
@@ -522,7 +550,7 @@
   <aside class="sidebar">
     <div>
       <div class="brand">
-        <div class="brand-icon">✓</div>
+        <img src="/assets/app-icon.png" alt="Alexa Todo" class="brand-img" />
         <div>
           <div class="brand-title">Alexa Todo</div>
           <div class="brand-sub">Echo &amp; Home Assistant</div>
@@ -562,18 +590,24 @@
       <section class="view active" id="view-tasks">
         <div class="card">
           <form class="composer" id="task-form">
-            <input type="text" id="task-input" placeholder="Add a task and press Enter..." autocomplete="off" />
-            <input type="text" id="timer-input" list="timer-presets" value="No timer" placeholder="Timer (e.g. 30m)" aria-label="Missed-task timer" />
-            <datalist id="timer-presets">
-              <option value="No timer"></option>
-              <option value="10m"></option>
-              <option value="15m"></option>
-              <option value="30m"></option>
-              <option value="1h"></option>
-              <option value="2h"></option>
-              <option value="Tomorrow 09:00"></option>
-            </datalist>
-            <button type="submit" class="btn btn-primary" id="btn-add-task">Add</button>
+            <div class="composer-row">
+              <input type="text" id="task-input" placeholder="Add a task and press Enter..." autocomplete="off" />
+              <button type="submit" class="btn btn-primary" id="btn-add-task">Add Task</button>
+            </div>
+            <div class="timer-row">
+              <label class="timer-label" for="timer-preset">Reminder timer:</label>
+              <select class="timer-select" id="timer-preset" aria-label="Timer preset">
+                <option value="">No timer</option>
+                <option value="10m">In 10 minutes</option>
+                <option value="30m">In 30 minutes</option>
+                <option value="1h">In 1 hour</option>
+                <option value="2h">In 2 hours</option>
+                <option value="tomorrow">Tomorrow 9:00 AM</option>
+                <option value="custom">Pick date &amp; time</option>
+              </select>
+              <input type="datetime-local" class="timer-dt" id="due-datetime" aria-label="Due date and time" />
+              <button type="button" class="btn btn-ghost" id="btn-clear-timer" style="display:none;">Clear</button>
+            </div>
           </form>
         </div>
 
@@ -871,10 +905,56 @@
       }
     }
 
+    function toLocalInputValue(date) {
+      const pad = n => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    const presetEl = document.getElementById("timer-preset");
+    const dueDtEl = document.getElementById("due-datetime");
+    const clearTimerBtn = document.getElementById("btn-clear-timer");
+
+    function syncClearBtn() {
+      clearTimerBtn.style.display = dueDtEl.value ? "inline-block" : "none";
+    }
+
+    presetEl.addEventListener("change", () => {
+      const val = presetEl.value;
+      const now = new Date();
+      if (!val) {
+        dueDtEl.value = "";
+      } else if (val === "10m") {
+        dueDtEl.value = toLocalInputValue(new Date(now.getTime() + 10 * 60000));
+      } else if (val === "30m") {
+        dueDtEl.value = toLocalInputValue(new Date(now.getTime() + 30 * 60000));
+      } else if (val === "1h") {
+        dueDtEl.value = toLocalInputValue(new Date(now.getTime() + 60 * 60000));
+      } else if (val === "2h") {
+        dueDtEl.value = toLocalInputValue(new Date(now.getTime() + 120 * 60000));
+      } else if (val === "tomorrow") {
+        const tmrw = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, 9, 0, 0);
+        dueDtEl.value = toLocalInputValue(tmrw);
+      } else if (val === "custom" && !dueDtEl.value) {
+        dueDtEl.value = toLocalInputValue(new Date(now.getTime() + 60 * 60000));
+        dueDtEl.focus();
+      }
+      syncClearBtn();
+    });
+
+    dueDtEl.addEventListener("input", () => {
+      presetEl.value = dueDtEl.value ? "custom" : "";
+      syncClearBtn();
+    });
+
+    clearTimerBtn.addEventListener("click", () => {
+      presetEl.value = "";
+      dueDtEl.value = "";
+      syncClearBtn();
+    });
+
     document.getElementById("task-form").addEventListener("submit", async (e) => {
       e.preventDefault();
       const input = document.getElementById("task-input");
-      const timer = document.getElementById("timer-input");
       const btn = document.getElementById("btn-add-task");
       const text = input.value.trim();
       if (!text) return;
@@ -883,11 +963,13 @@
       try {
         const data = await api("/api/tasks", {
           method: "POST",
-          body: JSON.stringify({ text, due_spec: timer.value.trim() }),
+          body: JSON.stringify({ text, due_spec: dueDtEl.value.trim() }),
         });
         appState = data.state;
         input.value = "";
-        timer.value = "No timer";
+        presetEl.value = "";
+        dueDtEl.value = "";
+        syncClearBtn();
         render();
         const okCount = (data.results || []).filter(r => r.ok).length;
         const fail = (data.results || []).find(r => !r.ok);

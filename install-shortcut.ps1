@@ -2,6 +2,7 @@
 $RepoDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $TodoPy = Join-Path $RepoDir "todo.py"
 $PopupPyw = Join-Path $RepoDir "popup.pyw"
+$IconIco = Join-Path $RepoDir "assets\app-icon.ico"
 
 $PythonExe = (Get-Command python.exe).Source
 $PythonW = (Get-Command pythonw.exe -ErrorAction SilentlyContinue).Source
@@ -52,6 +53,7 @@ foreach ($Desktop in $DesktopPaths) {
         $Sc.TargetPath = $PythonW
         $Sc.Arguments = "`"$PopupPyw`""
         $Sc.WorkingDirectory = $RepoDir
+        if (Test-Path $IconIco) { $Sc.IconLocation = $IconIco }
         $Sc.Description = "Quick-add tasks and notify Amazon Echo"
         $Sc.Save()
         Write-Host "Created Desktop shortcut at $ShortcutPath"

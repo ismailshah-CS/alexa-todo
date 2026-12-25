@@ -14,9 +14,16 @@ from datetime import datetime, timedelta
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent
-ENV_PATH = BASE_DIR / ".env"
-TODOS_JSON = BASE_DIR / "todos.json"
-TODOS_MD = BASE_DIR / "todos.md"
+RESOURCE_DIR = Path(getattr(sys, "_MEIPASS", str(BASE_DIR)))
+if getattr(sys, "frozen", False):
+    DATA_DIR = Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "AlexaTodo"
+    DATA_DIR.mkdir(parents=True, exist_ok=True)
+else:
+    DATA_DIR = BASE_DIR
+
+ENV_PATH = DATA_DIR / ".env"
+TODOS_JSON = DATA_DIR / "todos.json"
+TODOS_MD = DATA_DIR / "todos.md"
 NOTIFY_ME_URL = "https://api.notifymyecho.com/v1/NotifyMe"
 
 CONFIG_KEYS = (
@@ -337,7 +344,10 @@ def cmd_list() -> None:
 
 
 def launch_desktop_ui() -> None:
-    """Launch the Fluent desktop UI (app.py) via pythonw.exe when available."""
+    """Launch the Fluent desktop UI (app.py or frozen exe)."""
+    if getattr(sys, "frozen", False):
+        subprocess.Popen([sys.executable], cwd=str(DATA_DIR))
+        return
     app_path = BASE_DIR / "app.py"
     exe = Path(sys.executable).with_name("pythonw.exe")
     launcher = str(exe if exe.exists() else sys.executable)
