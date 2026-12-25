@@ -11,7 +11,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-shortcut.ps1"
 
 where pythonw >nul 2>nul
 if errorlevel 1 (
-    start "" python "%~dp0popup.pyw"
+    start "" python "%~dp0app.py"
 ) else (
-    start "" pythonw "%~dp0popup.pyw"
+    start "" pythonw "%~dp0app.py"
 )
