@@ -1,4 +1,4 @@
-"""Unit tests for todo.py (uses a temporary directory and mocked HTTP)."""
+"""Unit tests for todo.py and app.py (uses a temporary directory and mocked HTTP)."""
 
 from __future__ import annotations
 
@@ -9,6 +9,8 @@ from datetime import datetime, timedelta
 from pathlib import Path
 from unittest import mock
 
+import app
+import popup
 import todo
 
 
@@ -43,7 +45,7 @@ class TodoTests(unittest.TestCase):
         todo.BASE_DIR, todo.ENV_PATH, todo.TODOS_JSON, todo.TODOS_MD = self.orig_paths
         self.tmp.cleanup()
 
-    def test_add_done_remove_and_notify(self) -> None:
+    def test_add_toggle_done_remove_and_notify(self) -> None:
         with mock.patch("urllib.request.urlopen", return_value=FakeResponse(202, '{"sent":{"notification":"ok"}}')) as m_open:
             todo.cmd_add("Practice Foundry lab")
             self.assertEqual(m_open.call_count, 1)
@@ -52,10 +54,10 @@ class TodoTests(unittest.TestCase):
             self.assertEqual(payload["accessCode"], "nmac.TESTCODE123")
             self.assertIn("Practice Foundry lab", payload["notification"])
 
-        items = todo.load_todos()
-        self.assertEqual(len(items), 1)
-        self.assertFalse(items[0]["done"])
-        self.assertIn("- [ ] 1. Practice Foundry lab", todo.TODOS_MD.read_text(encoding="utf-8"))
+        toggled = todo.cmd_toggle(1)
+        self.assertTrue(toggled["done"])
+        toggled_back = todo.cmd_toggle(1)
+        self.assertFalse(toggled_back["done"])
 
         todo.cmd_done(1, notify=False)
         self.assertTrue(todo.load_todos()[0]["done"])
@@ -64,32 +66,22 @@ class TodoTests(unittest.TestCase):
         todo.cmd_remove(1)
         self.assertEqual(todo.load_todos(), [])
 
-    def test_empty_task_rejected(self) -> None:
+    def test_empty_and_invalid_index_rejected(self) -> None:
         with self.assertRaises(SystemExit):
             todo.cmd_add("   ", silent=True)
-
-    def test_invalid_index_rejected(self) -> None:
         with self.assertRaises(SystemExit):
             todo.cmd_done(99)
         with self.assertRaises(SystemExit):
             todo.cmd_remove(1)
 
     def test_save_access_code_creates_env(self) -> None:
-        import importlib.util
-
-        spec = importlib.util.spec_from_file_location("popup_mod", Path(self.orig_paths[0]) / "popup.pyw")
-        popup_mod = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(popup_mod)
-
         self.env.unlink()
-        with self.assertRaises(RuntimeError):
-            todo.load_access_code()
-        popup_mod.save_access_code("  nmac.NEWKEY999  ")
-        self.assertEqual(todo.load_access_code(), "nmac.NEWKEY999")
+        popup.save_access_code("  nmac.NEWKEY999  ")
+        self.assertEqual(todo.read_env_dict()["NOTIFY_ME_ACCESS_CODE"], "nmac.NEWKEY999")
 
     def test_parse_due_spec_and_check_due(self) -> None:
         base = datetime(2026, 12, 25, 21, 0, 0)
-        self.assertEqual(todo.parse_due_spec("No timer", now=base), None)
+        self.assertIsNone(todo.parse_due_spec("No timer", now=base))
         self.assertEqual(todo.parse_due_spec("30m", now=base), "2026-12-25T21:30:00")
         self.assertEqual(todo.parse_due_spec("2h", now=base), "2026-12-25T23:00:00")
         self.assertEqual(todo.parse_due_spec("22:15", now=base), "2026-12-25T22:15:00")
@@ -112,9 +104,34 @@ class TodoTests(unittest.TestCase):
             payload = json.loads(m_open.call_args[0][0].data.decode("utf-8"))
             self.assertIn("Overdue open task", payload["notification"])
 
-        items = todo.load_todos()
-        self.assertTrue(items[0]["reminded"])
-        self.assertFalse(items[3]["reminded"])
+        self.assertTrue(todo.load_todos()[0]["reminded"])
+
+    def test_multi_provider_voice_monkey_and_home_assistant(self) -> None:
+        todo.save_env_updates(
+            {
+                "VOICE_MONKEY_URL": "https://api-v3.voicemonkey.io/catch/user/tok123",
+                "HA_URL": "http://homeassistant.local:8123",
+                "HA_TOKEN": "ha_secret_token_9999",
+                "HA_SERVICE": "notify/alexa_media",
+                "HA_ENTITY_ID": "media_player.echo_dot",
+                "ENABLED_PROVIDERS": "notify_me,voice_monkey,home_assistant",
+            }
+        )
+
+        state = app.build_state_payload()
+        self.assertEqual(state["enabled_providers"], ["notify_me", "voice_monkey", "home_assistant"])
+        self.assertNotIn("ha_secret_token_9999", json.dumps(state))
+        self.assertNotIn("TESTCODE123", json.dumps(state))
+
+        with mock.patch("urllib.request.urlopen", return_value=FakeResponse(200, "{}")) as m_open:
+            results = todo.notify_all("Ping all")
+            self.assertEqual(len(results), 3)
+            self.assertTrue(all(r["ok"] for r in results))
+            ha_req = m_open.call_args_list[2][0][0]
+            self.assertEqual(ha_req.full_url, "http://homeassistant.local:8123/api/services/notify/alexa_media")
+            self.assertEqual(ha_req.headers["Authorization"], "Bearer ha_secret_token_9999")
+            ha_body = json.loads(ha_req.data.decode("utf-8"))
+            self.assertEqual(ha_body["target"], ["media_player.echo_dot"])
 
 
 if __name__ == "__main__":

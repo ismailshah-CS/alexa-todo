@@ -1,0 +1,944 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="color-scheme" content="light dark" />
+  <title>Alexa &amp; Home Assistant Todo</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+
+      --bg-canvas: #f3f3f3;
+      --bg-sidebar: #ebebeb;
+      --bg-card: #ffffff;
+      --bg-subtle: #f7f7f7;
+      --bg-hover: #f0f0f0;
+      --border-subtle: #e0e0e0;
+      --border-strong: #c8c8c8;
+      --text-primary: #1a1a1a;
+      --text-secondary: #5c5c5c;
+      --text-muted: #767676;
+
+      --accent-light: #0067c0;
+      --accent-dark: #4cc2ff;
+      --accent: var(--accent-light);
+      --accent-fg-light: #ffffff;
+      --accent-fg-dark: #001c33;
+      --accent-fg: var(--accent-fg-light);
+
+      --success: #107c10;
+      --warn-bg: #fff4ce;
+      --warn-fg: #6b4700;
+      --danger: #c42b1c;
+
+      --scrollbar-track: #eeeeee;
+      --scrollbar-thumb: #9e9e9e;
+      --shadow-card: 0 2px 6px rgba(0, 0, 0, 0.04);
+
+      @media (prefers-color-scheme: dark) {
+        --bg-canvas: #1c1c1c;
+        --bg-sidebar: #202020;
+        --bg-card: #292929;
+        --bg-subtle: #242424;
+        --bg-hover: #323232;
+        --border-subtle: #383838;
+        --border-strong: #4a4a4a;
+        --text-primary: #f5f5f5;
+        --text-secondary: #b8b8b8;
+        --text-muted: #8f8f8f;
+        --accent: var(--accent-dark);
+        --accent-fg: var(--accent-fg-dark);
+        --success: #6ccb5f;
+        --warn-bg: #433519;
+        --warn-fg: #fce100;
+        --danger: #ff99a4;
+        --scrollbar-track: #202020;
+        --scrollbar-thumb: #686868;
+        --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.28);
+      }
+
+      @supports (color: light-dark(white, black)) {
+        --bg-canvas: light-dark(#f3f3f3, #1c1c1c);
+        --bg-sidebar: light-dark(#ebebeb, #202020);
+        --bg-card: light-dark(#ffffff, #292929);
+        --bg-subtle: light-dark(#f7f7f7, #242424);
+        --bg-hover: light-dark(#f0f0f0, #323232);
+        --border-subtle: light-dark(#e0e0e0, #383838);
+        --border-strong: light-dark(#c8c8c8, #4a4a4a);
+        --text-primary: light-dark(#1a1a1a, #f5f5f5);
+        --text-secondary: light-dark(#5c5c5c, #b8b8b8);
+        --text-muted: light-dark(#767676, #8f8f8f);
+        --accent: light-dark(#0067c0, #4cc2ff);
+        --accent-fg: light-dark(#ffffff, #001c33);
+        --success: light-dark(#107c10, #6ccb5f);
+        --warn-bg: light-dark(#fff4ce, #433519);
+        --warn-fg: light-dark(#6b4700, #fce100);
+        --danger: light-dark(#c42b1c, #ff99a4);
+        --scrollbar-track: light-dark(#eeeeee, #202020);
+        --scrollbar-thumb: light-dark(#6b6b6b, #8a8a8a);
+      }
+
+      accent-color: var(--accent);
+      scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: "Segoe UI Variable", "Segoe UI", -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-canvas);
+      color: var(--text-primary);
+      height: 100vh;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: 224px 1fr;
+    }
+
+    /* Sidebar */
+    .sidebar {
+      background: var(--bg-sidebar);
+      border-right: 1px solid var(--border-subtle);
+      padding: 18px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .brand {
+      padding: 4px 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 28px;
+      height: 28px;
+      border-radius: 7px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 14px;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 14px;
+      font-weight: 600;
+      line-height: 1.2;
+    }
+
+    .brand-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    .nav-list {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .nav-btn {
+      width: 100%;
+      border: 0;
+      background: transparent;
+      color: var(--text-primary);
+      padding: 9px 12px;
+      border-radius: 6px;
+      font: inherit;
+      font-size: 13.5px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      position: relative;
+      text-align: left;
+      transition: background-color 0.14s ease;
+    }
+
+    .nav-btn:hover { background: var(--bg-hover); }
+
+    .nav-btn[aria-current="page"] {
+      background: var(--bg-card);
+      font-weight: 600;
+      box-shadow: var(--shadow-card);
+    }
+
+    .nav-btn[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 8px;
+      bottom: 8px;
+      width: 3px;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+
+    .badge {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 1px 7px;
+      border-radius: 999px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      color: var(--text-secondary);
+    }
+
+    .sidebar-foot {
+      padding: 10px;
+      border-radius: 8px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Main Content */
+    .main {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+      height: 100vh;
+    }
+
+    .topbar {
+      padding: 18px 26px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .page-title {
+      font-size: 22px;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .content {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 26px 24px;
+    }
+
+    .view { display: none; }
+    .view.active {
+      display: block;
+      @media (prefers-reduced-motion: no-preference) {
+        animation: fadeSlide 0.16s ease-out;
+      }
+    }
+
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Fluent Cards & Controls */
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 16px 18px;
+      box-shadow: var(--shadow-card);
+      margin-bottom: 12px;
+    }
+
+    .composer {
+      display: grid;
+      grid-template-columns: 1fr 150px auto;
+      gap: 10px;
+      align-items: center;
+    }
+
+    input[type="text"], input[type="password"], input[type="url"], select {
+      font: inherit;
+      font-size: 13.5px;
+      padding: 8px 11px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      outline: none;
+      width: 100%;
+      transition: border-color 0.14s ease;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--accent);
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      padding: 8px 15px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      color: var(--text-primary);
+      cursor: pointer;
+      transition: background-color 0.14s ease, opacity 0.14s ease;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bg-hover); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+    }
+    .btn-primary:hover { opacity: 0.9; background: var(--accent); }
+
+    .btn-ghost {
+      border-color: transparent;
+      background: transparent;
+      padding: 6px 10px;
+      color: var(--text-secondary);
+    }
+    .btn-ghost:hover { color: var(--danger); background: var(--bg-hover); }
+
+    .filters {
+      display: flex;
+      gap: 6px;
+      margin: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .chip {
+      font: inherit;
+      font-size: 12px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    .chip.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    /* Task Rows */
+    .task-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .task-row {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 11px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      transition: background-color 0.14s ease;
+    }
+
+    .task-row:hover { background: var(--bg-hover); }
+
+    .task-left {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .task-check {
+      width: 18px;
+      height: 18px;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .task-text {
+      font-size: 14px;
+      line-height: 1.35;
+      word-break: break-word;
+    }
+
+    .task-row.done .task-text {
+      text-decoration: line-through;
+      color: var(--text-muted);
+    }
+
+    .timer-pill {
+      font-family: "Consolas", monospace;
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: var(--warn-bg);
+      color: var(--warn-fg);
+      white-space: nowrap;
+    }
+
+    /* Providers */
+    .provider-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      gap: 12px;
+    }
+
+    .provider-title { font-size: 15px; font-weight: 600; }
+    .provider-desc { font-size: 12.5px; color: var(--text-secondary); margin-top: 2px; }
+
+    .switch-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      cursor: pointer;
+    }
+
+    input[type="checkbox"][switch] {
+      appearance: none;
+      width: 40px;
+      height: 20px;
+      border-radius: 999px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-subtle);
+      position: relative;
+      cursor: pointer;
+      transition: background-color 0.16s ease, border-color 0.16s ease;
+    }
+
+    input[type="checkbox"][switch]::after {
+      content: "";
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: var(--text-secondary);
+      transition: transform 0.16s ease, background-color 0.16s ease;
+    }
+
+    input[type="checkbox"][switch]:checked {
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+
+    input[type="checkbox"][switch]:checked::after {
+      transform: translateX(20px);
+      background: var(--accent-fg);
+    }
+
+    input[type="checkbox"][switch]:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 10px;
+    }
+
+    .field-full { grid-column: 1 / -1; }
+
+    .field-label {
+      display: block;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+
+    .provider-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 12px;
+      gap: 10px;
+    }
+
+    .status-note {
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+
+    .toast {
+      position: fixed;
+      right: 22px;
+      bottom: 18px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-strong);
+      border-left: 4px solid var(--accent);
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-size: 12.5px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16);
+      max-width: 360px;
+      opacity: 0;
+      pointer-events: none;
+      transform: translateY(6px);
+      transition: opacity 0.18s ease, transform 0.18s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .toast.err { border-left-color: var(--danger); }
+
+    code {
+      font-family: "Consolas", monospace;
+      font-size: 12px;
+      background: var(--bg-subtle);
+      border: 1px solid var(--border-subtle);
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+  </style>
+</head>
+<body>
+  <aside class="sidebar">
+    <div>
+      <div class="brand">
+        <div class="brand-icon">✓</div>
+        <div>
+          <div class="brand-title">Alexa Todo</div>
+          <div class="brand-sub">Echo &amp; Home Assistant</div>
+        </div>
+      </div>
+
+      <nav class="nav-list" aria-label="Primary">
+        <button class="nav-btn" data-view="tasks" aria-current="page">
+          <span>Tasks</span>
+          <span class="badge" id="nav-task-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="providers">
+          <span>Providers</span>
+          <span class="badge" id="nav-provider-count">0</span>
+        </button>
+        <button class="nav-btn" data-view="shortcuts">
+          <span>Shortcuts &amp; Timers</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="sidebar-foot" id="sidebar-status">
+      Loading providers...
+    </div>
+  </aside>
+
+  <main class="main">
+    <header class="topbar">
+      <h1 class="page-title" id="page-title">Tasks</h1>
+      <div class="top-actions">
+        <button class="btn" id="btn-check-due" title="Check expired task timers now">Check Timers</button>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- Tasks View -->
+      <section class="view active" id="view-tasks">
+        <div class="card">
+          <form class="composer" id="task-form">
+            <input type="text" id="task-input" placeholder="Add a task and press Enter..." autocomplete="off" />
+            <input type="text" id="timer-input" list="timer-presets" value="No timer" placeholder="Timer (e.g. 30m)" aria-label="Missed-task timer" />
+            <datalist id="timer-presets">
+              <option value="No timer"></option>
+              <option value="10m"></option>
+              <option value="15m"></option>
+              <option value="30m"></option>
+              <option value="1h"></option>
+              <option value="2h"></option>
+              <option value="Tomorrow 09:00"></option>
+            </datalist>
+            <button type="submit" class="btn btn-primary" id="btn-add-task">Add</button>
+          </form>
+        </div>
+
+        <div class="filters">
+          <button class="chip active" data-filter="all">All</button>
+          <button class="chip" data-filter="active">Active</button>
+          <button class="chip" data-filter="timed">With Timer</button>
+          <button class="chip" data-filter="done">Completed</button>
+        </div>
+
+        <div class="task-list" id="task-list"></div>
+      </section>
+
+      <!-- Providers View -->
+      <section class="view" id="view-providers">
+        <div class="card">
+          <div class="provider-head">
+            <div>
+              <div class="provider-title">Amazon Alexa · Notify Me</div>
+              <div class="provider-desc">Sends a chime and persistent yellow notification ring to any Echo device.</div>
+            </div>
+            <label class="switch-label">
+              <input type="checkbox" switch id="en-notify-me" />
+              Enabled
+            </label>
+          </div>
+          <label class="field-label" for="inp-notify-code">Access Code (from "Alexa, open Notify Me" email)</label>
+          <input type="password" id="inp-notify-code" placeholder="Paste nmac.... to set or update" />
+          <div class="provider-actions">
+            <span class="status-note" id="st-notify-me">Not configured</span>
+            <div class="top-actions">
+              <button class="btn" type="button" onclick="testProvider('notify_me')">Test Echo</button>
+              <button class="btn btn-primary" type="button" onclick="saveProviders()">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="provider-head">
+            <div>
+              <div class="provider-title">Amazon Alexa · Voice Monkey</div>
+              <div class="provider-desc">Speaks tasks out loud immediately on your selected Echo speaker via TTS webhook.</div>
+            </div>
+            <label class="switch-label">
+              <input type="checkbox" switch id="en-voice-monkey" />
+              Enabled
+            </label>
+          </div>
+          <label class="field-label" for="inp-vm-url">Inbound Webhook URL</label>
+          <input type="password" id="inp-vm-url" placeholder="https://api-v3.voicemonkey.io/catch/..." />
+          <div class="provider-actions">
+            <span class="status-note" id="st-voice-monkey">Not configured</span>
+            <div class="top-actions">
+              <button class="btn" type="button" onclick="testProvider('voice_monkey')">Test TTS</button>
+              <button class="btn btn-primary" type="button" onclick="saveProviders()">Save</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="provider-head">
+            <div>
+              <div class="provider-title">Home Assistant</div>
+              <div class="provider-desc">Connects to any Home Assistant server (including Alexa Media Player or persistent notifications).</div>
+            </div>
+            <label class="switch-label">
+              <input type="checkbox" switch id="en-ha" />
+              Enabled
+            </label>
+          </div>
+          <div class="field-grid">
+            <div>
+              <label class="field-label" for="inp-ha-url">Home Assistant URL</label>
+              <input type="url" id="inp-ha-url" placeholder="http://homeassistant.local:8123" />
+            </div>
+            <div>
+              <label class="field-label" for="inp-ha-service">Service (domain/service)</label>
+              <input type="text" id="inp-ha-service" placeholder="persistent_notification/create or notify/alexa_media" />
+            </div>
+            <div>
+              <label class="field-label" for="inp-ha-token">Long-Lived Access Token</label>
+              <input type="password" id="inp-ha-token" placeholder="Paste Bearer token to set or update" />
+            </div>
+            <div>
+              <label class="field-label" for="inp-ha-entity">Target Entity ID (optional)</label>
+              <input type="text" id="inp-ha-entity" placeholder="media_player.echo_dot" />
+            </div>
+          </div>
+          <div class="provider-actions">
+            <span class="status-note" id="st-ha">Not configured</span>
+            <div class="top-actions">
+              <button class="btn" type="button" onclick="testProvider('home_assistant')">Test Home Assistant</button>
+              <button class="btn btn-primary" type="button" onclick="saveProviders()">Save</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Shortcuts View -->
+      <section class="view" id="view-shortcuts">
+        <div class="card">
+          <div class="provider-title" style="margin-bottom:8px;">Global Terminal Commands</div>
+          <p class="provider-desc" style="line-height:1.7;">
+            <code>todo ui</code> — open this desktop app<br />
+            <code>todo add "Review notes" --in 30m</code> — add task with missed-task timer<br />
+            <code>todo list</code> — view checklist<br />
+            <code>todo done 1</code> — mark task #1 complete<br />
+            <code>todo check-due</code> — alert enabled providers for overdue timers
+          </p>
+        </div>
+        <div class="card">
+          <div class="provider-title" style="margin-bottom:6px;">Background Missed-Task Watcher</div>
+          <p class="provider-desc" style="line-height:1.6;">
+            While this window is open, timers are checked every 30 seconds. Running <code>Setup.bat</code> also installs a silent Windows scheduled task (<code>AlexaTodoReminder</code>) so overdue reminders fire even when the app is closed.
+          </p>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    let appState = { tasks: [], enabled_providers: [], providers: {} };
+    let currentFilter = "all";
+    let toastTimer = null;
+
+    function showToast(msg, isError = false) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.className = "toast show" + (isError ? " err" : "");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.remove("show"), 3500);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, {
+        headers: { "Content-Type": "application/json" },
+        ...options,
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || "Request failed");
+      return data;
+    }
+
+    function formatDue(iso) {
+      if (!iso) return "";
+      const d = new Date(iso);
+      return d.toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+    }
+
+    function render() {
+      const tasks = appState.tasks || [];
+      const activeCount = tasks.filter(t => !t.done).length;
+      document.getElementById("nav-task-count").textContent = activeCount;
+      document.getElementById("nav-provider-count").textContent = (appState.enabled_providers || []).length;
+
+      const enabled = appState.enabled_providers || [];
+      document.getElementById("sidebar-status").textContent = enabled.length
+        ? "Active: " + enabled.map(p => p.replace("_", " ")).join(", ")
+        : "No providers active — open Providers to connect Alexa or Home Assistant.";
+
+      // Render task list
+      const listEl = document.getElementById("task-list");
+      listEl.innerHTML = "";
+      tasks.forEach((item, i) => {
+        const idx = i + 1;
+        if (currentFilter === "active" && item.done) return;
+        if (currentFilter === "done" && !item.done) return;
+        if (currentFilter === "timed" && !item.due_at) return;
+
+        const row = document.createElement("div");
+        row.className = "task-row" + (item.done ? " done" : "");
+
+        const left = document.createElement("div");
+        left.className = "task-left";
+
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.className = "task-check";
+        cb.checked = !!item.done;
+        cb.addEventListener("change", () => toggleTask(idx));
+
+        const txt = document.createElement("span");
+        txt.className = "task-text";
+        txt.textContent = item.text;
+
+        left.append(cb, txt);
+
+        if (item.due_at) {
+          const pill = document.createElement("span");
+          pill.className = "timer-pill";
+          pill.textContent = (item.reminded ? "Reminded " : "Due ") + formatDue(item.due_at);
+          left.appendChild(pill);
+        }
+
+        const del = document.createElement("button");
+        del.className = "btn btn-ghost";
+        del.textContent = "Remove";
+        del.addEventListener("click", () => deleteTask(idx));
+
+        row.append(left, del);
+        listEl.appendChild(row);
+      });
+
+      if (!listEl.children.length) {
+        const empty = document.createElement("div");
+        empty.className = "card";
+        empty.style.color = "var(--text-secondary)";
+        empty.textContent = "No tasks in this view.";
+        listEl.appendChild(empty);
+      }
+
+      // Render provider forms
+      const p = appState.providers || {};
+      const nm = p.notify_me || {};
+      const vm = p.voice_monkey || {};
+      const ha = p.home_assistant || {};
+
+      document.getElementById("en-notify-me").checked = !!nm.enabled;
+      document.getElementById("st-notify-me").textContent = nm.configured ? `Saved: ${nm.masked_code}` : "Not configured";
+
+      document.getElementById("en-voice-monkey").checked = !!vm.enabled;
+      document.getElementById("st-voice-monkey").textContent = vm.configured ? `Saved: ${vm.masked_url}` : "Not configured";
+
+      document.getElementById("en-ha").checked = !!ha.enabled;
+      document.getElementById("inp-ha-url").value = ha.url || "";
+      document.getElementById("inp-ha-service").value = ha.service || "persistent_notification/create";
+      document.getElementById("inp-ha-entity").value = ha.entity_id || "";
+      document.getElementById("st-ha").textContent = ha.configured ? `Connected (${ha.masked_token})` : "Not configured";
+    }
+
+    async function loadState() {
+      appState = await api("/api/state");
+      render();
+    }
+
+    async function toggleTask(idx) {
+      try {
+        const data = await api(`/api/tasks/${idx}/toggle`, { method: "POST" });
+        appState = data.state;
+        render();
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function deleteTask(idx) {
+      try {
+        const data = await api(`/api/tasks/${idx}`, { method: "DELETE" });
+        appState = data.state;
+        render();
+        showToast("Task removed.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function saveProviders() {
+      const enabled = [];
+      if (document.getElementById("en-notify-me").checked) enabled.push("notify_me");
+      if (document.getElementById("en-voice-monkey").checked) enabled.push("voice_monkey");
+      if (document.getElementById("en-ha").checked) enabled.push("home_assistant");
+
+      const payload = {
+        enabled_providers: enabled,
+        NOTIFY_ME_ACCESS_CODE: document.getElementById("inp-notify-code").value,
+        VOICE_MONKEY_URL: document.getElementById("inp-vm-url").value,
+        HA_URL: document.getElementById("inp-ha-url").value,
+        HA_SERVICE: document.getElementById("inp-ha-service").value,
+        HA_TOKEN: document.getElementById("inp-ha-token").value,
+        HA_ENTITY_ID: document.getElementById("inp-ha-entity").value,
+      };
+
+      try {
+        const data = await api("/api/providers", { method: "POST", body: JSON.stringify(payload) });
+        appState = data.state;
+        document.getElementById("inp-notify-code").value = "";
+        document.getElementById("inp-vm-url").value = "";
+        document.getElementById("inp-ha-token").value = "";
+        render();
+        showToast("Provider settings saved to .env");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    async function testProvider(name) {
+      try {
+        await saveProviders();
+        const data = await api(`/api/providers/${name}/test`, { method: "POST" });
+        showToast(`${name.replace("_", " ")} test sent (HTTP ${data.result.status})`);
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    }
+
+    document.getElementById("task-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const input = document.getElementById("task-input");
+      const timer = document.getElementById("timer-input");
+      const btn = document.getElementById("btn-add-task");
+      const text = input.value.trim();
+      if (!text) return;
+
+      btn.disabled = true;
+      try {
+        const data = await api("/api/tasks", {
+          method: "POST",
+          body: JSON.stringify({ text, due_spec: timer.value.trim() }),
+        });
+        appState = data.state;
+        input.value = "";
+        timer.value = "No timer";
+        render();
+        const okCount = (data.results || []).filter(r => r.ok).length;
+        const fail = (data.results || []).find(r => !r.ok);
+        if (fail) {
+          showToast(`Saved, but ${fail.provider}: ${fail.error}`, true);
+        } else if (okCount) {
+          showToast(`Task saved & ${okCount} provider(s) notified.`);
+        } else {
+          showToast("Task saved locally (no providers active).");
+        }
+      } catch (err) {
+        showToast(err.message, true);
+      } finally {
+        btn.disabled = false;
+        input.focus();
+      }
+    });
+
+    document.getElementById("btn-check-due").addEventListener("click", async () => {
+      try {
+        const data = await api("/api/check-due", { method: "POST" });
+        appState = data.state;
+        render();
+        showToast(data.sent ? `Sent ${data.sent} missed-task reminder(s)!` : "No overdue timers right now.");
+      } catch (err) {
+        showToast(err.message, true);
+      }
+    });
+
+    document.querySelectorAll(".nav-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".nav-btn").forEach(b => b.removeAttribute("aria-current"));
+        btn.setAttribute("aria-current", "page");
+        const target = btn.dataset.view;
+        document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+        document.getElementById(`view-${target}`).classList.add("active");
+        document.getElementById("page-title").textContent = btn.querySelector("span").textContent;
+      });
+    });
+
+    document.querySelectorAll(".chip").forEach(chip => {
+      chip.addEventListener("click", () => {
+        document.querySelectorAll(".chip").forEach(c => c.classList.remove("active"));
+        chip.classList.add("active");
+        currentFilter = chip.dataset.filter;
+        render();
+      });
+    });
+
+    loadState();
+    setInterval(loadState, 30000);
+  </script>
+</body>
+</html>

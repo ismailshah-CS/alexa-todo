@@ -1,4 +1,4 @@
-"""Local To-Do CLI that syncs tasks to todos.json/todos.md and notifies Alexa via Notify Me."""
+"""Local To-Do CLI & multi-provider notifier (Alexa Notify Me, Voice Monkey, Home Assistant)."""
 
 from __future__ import annotations
 
@@ -17,23 +17,72 @@ BASE_DIR = Path(__file__).resolve().parent
 ENV_PATH = BASE_DIR / ".env"
 TODOS_JSON = BASE_DIR / "todos.json"
 TODOS_MD = BASE_DIR / "todos.md"
-NOTIFY_URL = "https://api.notifymyecho.com/v1/NotifyMe"
+NOTIFY_ME_URL = "https://api.notifymyecho.com/v1/NotifyMe"
+
+CONFIG_KEYS = (
+    "NOTIFY_ME_ACCESS_CODE",
+    "VOICE_MONKEY_URL",
+    "HA_URL",
+    "HA_TOKEN",
+    "HA_SERVICE",
+    "HA_ENTITY_ID",
+    "ENABLED_PROVIDERS",
+)
+
+
+def read_env_dict() -> dict[str, str]:
+    """Read key=value pairs from .env without mutating os.environ."""
+    values: dict[str, str] = {}
+    if ENV_PATH.exists():
+        for raw in ENV_PATH.read_text(encoding="utf-8").splitlines():
+            line = raw.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, val = line.split("=", 1)
+            values[key.strip()] = val.strip().strip('"').strip("'")
+    for key in CONFIG_KEYS:
+        env_val = os.environ.get(key, "").strip()
+        if env_val:
+            values[key] = env_val
+    return values
+
+
+def save_env_updates(updates: dict[str, str]) -> dict[str, str]:
+    """Persist updated configuration keys to .env while preserving existing entries."""
+    current = read_env_dict()
+    for key, val in updates.items():
+        cleaned = val.strip()
+        if cleaned:
+            current[key] = cleaned
+        else:
+            current.pop(key, None)
+    lines = [f"{k}={v}" for k, v in current.items()]
+    ENV_PATH.write_text(("\n".join(lines) + "\n") if lines else "", encoding="utf-8")
+    return current
 
 
 def load_access_code() -> str:
     """Load Notify Me access code from environment or local .env file."""
-    code = os.environ.get("NOTIFY_ME_ACCESS_CODE", "").strip()
+    code = read_env_dict().get("NOTIFY_ME_ACCESS_CODE", "").strip()
     if code:
         return code
-    if ENV_PATH.exists():
-        for line in ENV_PATH.read_text(encoding="utf-8").splitlines():
-            line = line.strip()
-            if not line or line.startswith("#") or "=" not in line:
-                continue
-            key, val = line.split("=", 1)
-            if key.strip() == "NOTIFY_ME_ACCESS_CODE":
-                return val.strip().strip('"').strip("'")
     raise RuntimeError("NOTIFY_ME_ACCESS_CODE not found in environment or .env")
+
+
+def get_enabled_providers(cfg: dict[str, str] | None = None) -> list[str]:
+    """Return active provider IDs, defaulting to configured providers."""
+    data = cfg if cfg is not None else read_env_dict()
+    raw = data.get("ENABLED_PROVIDERS", "").strip()
+    if raw:
+        return [p.strip() for p in raw.split(",") if p.strip()]
+    active: list[str] = []
+    if data.get("NOTIFY_ME_ACCESS_CODE"):
+        active.append("notify_me")
+    if data.get("VOICE_MONKEY_URL"):
+        active.append("voice_monkey")
+    if data.get("HA_URL") and data.get("HA_TOKEN"):
+        active.append("home_assistant")
+    return active
 
 
 def load_todos() -> list[dict]:
@@ -103,27 +152,89 @@ def parse_due_spec(spec: str | None, now: datetime | None = None) -> str | None:
         ) from exc
 
 
-def send_alexa_notification(message: str) -> dict:
-    """Send a notification message to Amazon Echo via Thomptronics Notify Me API."""
-    access_code = load_access_code()
-    payload = json.dumps({"notification": message, "accessCode": access_code}).encode("utf-8")
+def _post_json(url: str, payload: dict, extra_headers: dict[str, str] | None = None) -> dict:
+    """Send an HTTP POST JSON request and return status + response text."""
+    headers = {"Content-Type": "application/json"}
+    if extra_headers:
+        headers.update(extra_headers)
     req = urllib.request.Request(
-        NOTIFY_URL,
-        data=payload,
-        headers={"Content-Type": "application/json"},
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers=headers,
         method="POST",
     )
     try:
         with urllib.request.urlopen(req, timeout=15) as resp:
-            body = resp.read().decode("utf-8", errors="replace")
-            return {"status": resp.status, "body": body}
+            return {"status": resp.status, "body": resp.read().decode("utf-8", errors="replace")}
     except urllib.error.HTTPError as exc:
         err_body = exc.read().decode("utf-8", errors="replace")
-        raise RuntimeError(f"Notify Me API error {exc.code}: {err_body}") from exc
+        raise RuntimeError(f"HTTP {exc.code}: {err_body}") from exc
+    except urllib.error.URLError as exc:
+        raise RuntimeError(f"Connection failed: {exc.reason}") from exc
 
 
-def cmd_add(text: str, silent: bool = False, due_spec: str | None = None) -> None:
-    """Add a task to the local list (with optional timer) and send an Alexa notification."""
+def send_alexa_notification(message: str) -> dict:
+    """Send a notification message to Amazon Echo via Thomptronics Notify Me API."""
+    access_code = load_access_code()
+    return _post_json(NOTIFY_ME_URL, {"notification": message, "accessCode": access_code})
+
+
+def send_voice_monkey(message: str, cfg: dict[str, str] | None = None) -> dict:
+    """Trigger a spoken Alexa announcement via Voice Monkey inbound webhook."""
+    data = cfg if cfg is not None else read_env_dict()
+    url = data.get("VOICE_MONKEY_URL", "").strip()
+    if not url:
+        raise RuntimeError("VOICE_MONKEY_URL not configured in .env")
+    return _post_json(url, {"message": message})
+
+
+def send_home_assistant(message: str, cfg: dict[str, str] | None = None) -> dict:
+    """Send a notification via Home Assistant REST API (/api/services/...)."""
+    data = cfg if cfg is not None else read_env_dict()
+    base_url = data.get("HA_URL", "").strip().rstrip("/")
+    token = data.get("HA_TOKEN", "").strip()
+    if not base_url or not token:
+        raise RuntimeError("HA_URL and HA_TOKEN must both be configured in .env")
+    service = (data.get("HA_SERVICE", "").strip() or "persistent_notification/create").strip("/")
+    if "/" not in service:
+        raise RuntimeError("HA_SERVICE must be 'domain/service', e.g. notify/alexa_media")
+    payload: dict = {"message": message, "title": "Alexa Todo"}
+    entity_id = data.get("HA_ENTITY_ID", "").strip()
+    if entity_id:
+        payload["target"] = [e.strip() for e in entity_id.split(",") if e.strip()]
+    return _post_json(
+        f"{base_url}/api/services/{service}",
+        payload,
+        extra_headers={"Authorization": f"Bearer {token}"},
+    )
+
+
+def send_via_provider(provider: str, message: str, cfg: dict[str, str] | None = None) -> dict:
+    """Dispatch a notification through a named provider."""
+    if provider == "notify_me":
+        return send_alexa_notification(message)
+    if provider == "voice_monkey":
+        return send_voice_monkey(message, cfg=cfg)
+    if provider == "home_assistant":
+        return send_home_assistant(message, cfg=cfg)
+    raise ValueError(f"Unknown provider: {provider}")
+
+
+def notify_all(message: str) -> list[dict]:
+    """Dispatch a message to all enabled providers without failing on a single provider error."""
+    cfg = read_env_dict()
+    results: list[dict] = []
+    for provider in get_enabled_providers(cfg):
+        try:
+            res = send_via_provider(provider, message, cfg=cfg)
+            results.append({"provider": provider, "ok": True, **res})
+        except Exception as exc:  # noqa: BLE001
+            results.append({"provider": provider, "ok": False, "error": str(exc)})
+    return results
+
+
+def cmd_add(text: str, silent: bool = False, due_spec: str | None = None) -> list[dict]:
+    """Add a task to the local list (with optional timer) and notify enabled providers."""
     cleaned = text.strip()
     if not cleaned:
         raise SystemExit("Task text cannot be empty.")
@@ -140,31 +251,18 @@ def cmd_add(text: str, silent: bool = False, due_spec: str | None = None) -> Non
     items.append(entry)
     save_todos(items)
     print(f"Added #{len(items)}: {cleaned}{format_due_badge(entry)}")
-    if not silent:
-        msg = f"Added to your to-do list: {cleaned}"
-        if due_at:
-            msg += f" (reminder at {datetime.fromisoformat(due_at).strftime('%H:%M')})"
-        res = send_alexa_notification(msg)
-        print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
-
-
-def cmd_check_due(now: datetime | None = None) -> int:
-    """Notify Alexa for any uncompleted tasks whose timer has expired."""
-    current = now or datetime.now()
-    items = load_todos()
-    sent_count = 0
-    for item in items:
-        if item.get("done") or item.get("reminded") or not item.get("due_at"):
-            continue
-        if datetime.fromisoformat(item["due_at"]) <= current:
-            send_alexa_notification(f"Missed task reminder: {item['text']}")
-            item["reminded"] = True
-            item["reminded_at"] = current.isoformat(timespec="seconds")
-            sent_count += 1
-            print(f"Reminded: {item['text']}")
-    if sent_count:
-        save_todos(items)
-    return sent_count
+    if silent:
+        return []
+    msg = f"Added to your to-do list: {cleaned}"
+    if due_at:
+        msg += f" (reminder at {datetime.fromisoformat(due_at).strftime('%H:%M')})"
+    results = notify_all(msg)
+    for res in results:
+        if res["ok"]:
+            print(f"{res['provider']} notified (HTTP {res['status']}): {res['body']}")
+        else:
+            print(f"{res['provider']} error: {res['error']}")
+    return results
 
 
 def _load_checked_index(index: int) -> tuple[list[dict], int]:
@@ -184,8 +282,19 @@ def cmd_done(index: int, notify: bool = False) -> None:
     text = items[pos]["text"]
     print(f"Completed #{index}: {text}")
     if notify:
-        res = send_alexa_notification(f"Completed task: {text}")
-        print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
+        notify_all(f"Completed task: {text}")
+
+
+def cmd_toggle(index: int) -> dict:
+    """Toggle completion status for a 1-based task index."""
+    items, pos = _load_checked_index(index)
+    items[pos]["done"] = not bool(items[pos].get("done"))
+    if items[pos]["done"]:
+        items[pos]["completed_at"] = datetime.now().isoformat(timespec="seconds")
+    else:
+        items[pos].pop("completed_at", None)
+    save_todos(items)
+    return items[pos]
 
 
 def cmd_remove(index: int) -> None:
@@ -194,6 +303,26 @@ def cmd_remove(index: int) -> None:
     removed = items.pop(pos)
     save_todos(items)
     print(f"Removed #{index}: {removed['text']}")
+
+
+def cmd_check_due(now: datetime | None = None) -> int:
+    """Notify enabled providers for any uncompleted tasks whose timer has expired."""
+    current = now or datetime.now()
+    items = load_todos()
+    sent_count = 0
+    for item in items:
+        if item.get("done") or item.get("reminded") or not item.get("due_at"):
+            continue
+        if datetime.fromisoformat(item["due_at"]) <= current:
+            results = notify_all(f"Missed task reminder: {item['text']}")
+            if any(r["ok"] for r in results) or not results:
+                item["reminded"] = True
+                item["reminded_at"] = current.isoformat(timespec="seconds")
+                sent_count += 1
+                print(f"Reminded: {item['text']}")
+    if sent_count:
+        save_todos(items)
+    return sent_count
 
 
 def cmd_list() -> None:
@@ -207,28 +336,36 @@ def cmd_list() -> None:
         print(f"{idx}. {box} {item['text']}{format_due_badge(item)}")
 
 
+def launch_desktop_ui() -> None:
+    """Launch the Fluent desktop UI (app.py) via pythonw.exe when available."""
+    app_path = BASE_DIR / "app.py"
+    exe = Path(sys.executable).with_name("pythonw.exe")
+    launcher = str(exe if exe.exists() else sys.executable)
+    subprocess.Popen([launcher, str(app_path)], cwd=str(BASE_DIR))
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Manage local to-do list and notify Alexa.")
+    parser = argparse.ArgumentParser(description="Manage local to-do list and notify Alexa / Home Assistant.")
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_add = sub.add_parser("add", help="Add a new task and notify Alexa")
+    p_add = sub.add_parser("add", help="Add a new task and notify enabled providers")
     p_add.add_argument("text", help="Task description")
     p_add.add_argument("--in", dest="due_spec", help="Optional timer (e.g. 30m, 1h, 21:30)")
-    p_add.add_argument("--no-notify", action="store_true", help="Skip sending Alexa notification")
+    p_add.add_argument("--no-notify", action="store_true", help="Skip sending notifications")
 
     p_done = sub.add_parser("done", help="Mark a task completed by number")
     p_done.add_argument("index", type=int, help="1-based task number")
-    p_done.add_argument("--notify", action="store_true", help="Notify Alexa on completion")
+    p_done.add_argument("--notify", action="store_true", help="Notify providers on completion")
 
     p_remove = sub.add_parser("remove", help="Delete a task by number")
     p_remove.add_argument("index", type=int, help="1-based task number")
 
-    p_notify = sub.add_parser("notify", help="Send a direct notification to Alexa")
+    p_notify = sub.add_parser("notify", help="Send a direct notification to enabled providers")
     p_notify.add_argument("message", help="Notification text")
 
     sub.add_parser("list", help="List all tasks")
-    sub.add_parser("check-due", help="Send Echo alerts for missed/expired timers")
-    sub.add_parser("ui", help="Open the desktop quick-add popup")
+    sub.add_parser("check-due", help="Send alerts for missed/expired timers")
+    sub.add_parser("ui", help="Open the desktop app UI")
 
     args = parser.parse_args()
     if args.command == "add":
@@ -240,17 +377,15 @@ def main() -> None:
     elif args.command == "notify":
         if not args.message.strip():
             raise SystemExit("Notification message cannot be empty.")
-        res = send_alexa_notification(args.message.strip())
-        print(f"Alexa notified (HTTP {res['status']}): {res['body']}")
+        for res in notify_all(args.message.strip()):
+            status = f"HTTP {res['status']}" if res["ok"] else res["error"]
+            print(f"{res['provider']}: {status}")
     elif args.command == "list":
         cmd_list()
     elif args.command == "check-due":
         cmd_check_due()
     elif args.command == "ui":
-        popup_path = BASE_DIR / "popup.pyw"
-        exe = Path(sys.executable).with_name("pythonw.exe")
-        launcher = str(exe if exe.exists() else sys.executable)
-        subprocess.Popen([launcher, str(popup_path)], cwd=str(BASE_DIR))
+        launch_desktop_ui()
 
 
 if __name__ == "__main__":
