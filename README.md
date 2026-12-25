@@ -14,19 +14,19 @@
 
 Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pairs a local checklist with the **Notify Me** skill—giving you a yellow-ring alert on your Echo whenever you add a task from your laptop.
 
-## 3-Step Setup (No Coding Needed)
+## Setup
 
-1. **Get your Alexa code:** Open the **Amazon Alexa** app → enable the **Notify Me** skill → say *"Alexa, open Notify Me"* and copy the code from your email.
-2. **Download & double-click `Setup.bat`:** Click **Code → Download ZIP** above, extract the folder, and double-click **`Setup.bat`** *(requires Python 3.10+)*.
-3. **Paste your code once:** When the **`Alexa Todo`** popup opens, paste your code and you're done.
+1. **Enable Notify Me:** In the **Amazon Alexa** app, enable the **Notify Me** skill, then say *"Alexa, open Notify Me"* to receive your access code by email.
+2. **Download & run `Setup.bat`:** Clone the repo (or **Code → Download ZIP** and extract) and run **`Setup.bat`** *(requires Python 3.10+ on Windows)*.
+3. **Enter your key:** Paste your access code into the **`Alexa Todo`** popup on first launch—it saves automatically to `.env` (gitignored).
 
 ---
 
-## How to Use
+## Usage
 
-* **Desktop Popup (Easiest):** Double-click **`Alexa Todo`** on your Desktop -> type a task -> optionally pick a **Timer** (`10m`, `30m`, `1h`, `Tomorrow 09:00`) -> press **Enter**. If you don't mark it done before the timer expires, Alexa notifies you automatically!
-* **Terminal (`todo`):** Open CMD or PowerShell anywhere and run `todo add "Your task" --in 30m`, `todo list`, or `todo done 1`.
-* **Hear it on Echo:** When your Echo chimes and glows yellow, say **"Alexa, what did I miss?"**
+* **Desktop Popup:** Open **`Alexa Todo`** from your Desktop, enter a task, optionally pick a **Timer** (`10m`, `30m`, `1h`, `Tomorrow 09:00`), and press **Enter**. Unfinished tasks trigger an automatic Echo alert when their timer expires.
+* **CLI (`todo`):** Run `todo add "Your task" --in 30m`, `todo list`, or `todo done 1` from CMD or PowerShell anywhere.
+* **Echo Alert:** When your Echo chimes and glows yellow, say **"Alexa, what did I miss?"**
 
 ---
 
