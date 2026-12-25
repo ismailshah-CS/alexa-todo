@@ -6,7 +6,18 @@
   <meta name="color-scheme" content="light dark" />
   <script>
     try {
-      document.querySelector('meta[name="color-scheme"]').content = localStorage.getItem("color-scheme") ?? "light dark";
+      const theme = localStorage.getItem("echonote-theme") || "auto";
+      const meta = document.querySelector('meta[name="color-scheme"]');
+      if (theme === "win11") {
+        document.documentElement.dataset.theme = "win11";
+        meta.content = "light";
+      } else if (theme === "light" || theme === "dark") {
+        document.documentElement.dataset.theme = theme;
+        meta.content = theme;
+      } else {
+        document.documentElement.dataset.theme = "auto";
+        meta.content = "light dark";
+      }
     } catch {}
   </script>
   <title>EchoNote</title>
@@ -22,43 +33,82 @@
         color-scheme: light;
       }
 
-      /* Pastel Retro-Window Light & Midnight-Violet Dark Tokens */
-      --grid-bg: light-dark(#e6e2fb, #151423);
-      --grid-line: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.055));
-      --sidebar-bg: light-dark(rgba(255, 255, 255, 0.86), rgba(27, 25, 44, 0.92));
-      --card-bg: light-dark(#ffffff, #1f1d32);
-      --subtle-bg: light-dark(#f6f4ff, #282540);
-      --hover-bg: light-dark(#efecfe, #302d4c);
+      /* Pastel Retro-Window Light & PixelNote Matte Dark Tokens */
+      --grid-bg: light-dark(#e6e2fb, #070709);
+      --grid-line: light-dark(rgba(255, 255, 255, 0.72), rgba(255, 255, 255, 0.04));
+      --sidebar-bg: light-dark(rgba(255, 255, 255, 0.86), #0b0b0e);
+      --card-bg: light-dark(#ffffff, #0f0f13);
+      --subtle-bg: light-dark(#f6f4ff, #15151b);
+      --hover-bg: light-dark(#efecfe, #1b1b22);
 
-      --border-ink: light-dark(#2b2945, #565182);
-      --border-soft: light-dark(#cbc5eb, #3d395e);
-      --card-shadow: light-dark(3px 3px 0 #c6c0e8, 3px 3px 0 #0c0b14);
+      --border-ink: light-dark(#2b2945, #383844);
+      --border-soft: light-dark(#cbc5eb, #24242d);
+      --border-width: 1.5px;
+      --card-shadow: light-dark(3px 3px 0 #c6c0e8, none);
+      --nav-shadow: light-dark(2px 2px 0 var(--border-soft), none);
 
       --titlebar-grad: light-dark(
         linear-gradient(90deg, #f7c5e2 0%, #bfd0ff 100%),
-        linear-gradient(90deg, #5c375b 0%, #344378 100%)
+        #212128
       );
-      --titlebar-text: light-dark(#23203d, #f2f0ff);
+      --titlebar-text: light-dark(#23203d, #e4e4ec);
 
-      --text-primary: light-dark(#1f1c38, #f4f3ff);
-      --text-secondary: light-dark(#565175, #b8b3d8);
-      --text-muted: light-dark(#7d789c, #8782a8);
+      --text-primary: light-dark(#1f1c38, #f4f4f7);
+      --text-secondary: light-dark(#565175, #a1a1ad);
+      --text-muted: light-dark(#7d789c, #6e6e7a);
 
-      --accent: light-dark(#6c63ff, #a5b4fc);
-      --accent-fg: light-dark(#ffffff, #141226);
+      --accent: light-dark(#6c63ff, #b388ff);
+      --accent-fg: light-dark(#ffffff, #0b0914);
 
-      --chip-active-bg: light-dark(#f4b8da, #5c375b);
-      --chip-active-fg: light-dark(#23203d, #fff5fb);
+      --chip-active-bg: light-dark(#f4b8da, #261d3a);
+      --chip-active-fg: light-dark(#23203d, #e8dbff);
 
-      --warn-bg: light-dark(#fef3c7, #3f3314);
-      --warn-fg: light-dark(#6b4700, #fde68a);
-      --danger: light-dark(#c42b1c, #ff99a4);
+      --warn-bg: light-dark(#fef3c7, #1f1930);
+      --warn-fg: light-dark(#6b4700, #d4bcff);
+      --danger: light-dark(#c42b1c, #fb7185);
 
-      --scrollbar-track: light-dark(#e6e2fb, #181628);
-      --scrollbar-thumb: light-dark(#8b84b8, #635d92);
+      --scrollbar-track: light-dark(#e6e2fb, #09090c);
+      --scrollbar-thumb: light-dark(#8b84b8, #363642);
 
       accent-color: var(--accent);
       scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+    }
+
+    /* Windows 11 Default (Light Fluent / Mica) Theme */
+    :root[data-theme="win11"] {
+      color-scheme: light;
+      --grid-bg: #f3f3f3;
+      --grid-line: transparent;
+      --sidebar-bg: rgba(243, 243, 243, 0.78);
+      --card-bg: rgba(255, 255, 255, 0.92);
+      --subtle-bg: #fbfbfb;
+      --hover-bg: rgba(0, 0, 0, 0.038);
+
+      --border-ink: rgba(0, 0, 0, 0.085);
+      --border-soft: rgba(0, 0, 0, 0.12);
+      --border-width: 1px;
+      --card-shadow: 0 2px 6px rgba(0, 0, 0, 0.035), 0 1px 2px rgba(0, 0, 0, 0.02);
+      --nav-shadow: 0 1px 2px rgba(0, 0, 0, 0.04);
+
+      --titlebar-grad: transparent;
+      --titlebar-text: #5c5c5c;
+
+      --text-primary: #1a1a1a;
+      --text-secondary: #5c5c5c;
+      --text-muted: #7a7a7a;
+
+      --accent: #0067c0;
+      --accent-fg: #ffffff;
+
+      --chip-active-bg: #0067c0;
+      --chip-active-fg: #ffffff;
+
+      --warn-bg: #fff4ce;
+      --warn-fg: #795500;
+      --danger: #c42b1c;
+
+      --scrollbar-track: #f3f3f3;
+      --scrollbar-thumb: #b8b8be;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -77,11 +127,20 @@
       grid-template-columns: 224px 1fr;
     }
 
+    :root[data-theme="win11"] body {
+      background-color: #f3f3f3;
+      background-image:
+        radial-gradient(at 12% 12%, rgba(0, 103, 192, 0.08) 0px, transparent 52%),
+        radial-gradient(at 88% 14%, rgba(124, 152, 224, 0.09) 0px, transparent 48%),
+        radial-gradient(at 50% 92%, rgba(0, 120, 212, 0.05) 0px, transparent 50%);
+      background-size: 100% 100%;
+    }
+
     /* Sidebar */
     .sidebar {
       background: var(--sidebar-bg);
-      backdrop-filter: blur(8px);
-      border-right: 1.5px solid var(--border-ink);
+      backdrop-filter: blur(14px);
+      border-right: var(--border-width) solid var(--border-ink);
       padding: 18px 12px;
       display: flex;
       flex-direction: column;
@@ -101,7 +160,7 @@
       border-radius: 8px;
       object-fit: contain;
       background: var(--card-bg);
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       padding: 2px;
       flex-shrink: 0;
     }
@@ -125,7 +184,7 @@
 
     .nav-btn {
       width: 100%;
-      border: 1.5px solid transparent;
+      border: var(--border-width) solid transparent;
       background: transparent;
       color: var(--text-primary);
       padding: 9px 12px;
@@ -137,6 +196,7 @@
       justify-content: space-between;
       cursor: pointer;
       text-align: left;
+      position: relative;
       transition: background-color 0.14s ease, border-color 0.14s ease;
     }
 
@@ -146,7 +206,24 @@
       background: var(--card-bg);
       border-color: var(--border-ink);
       font-weight: 600;
-      box-shadow: 2px 2px 0 var(--border-soft);
+      box-shadow: var(--nav-shadow);
+    }
+
+    :root[data-theme="win11"] .nav-btn[aria-current="page"] {
+      background: rgba(0, 0, 0, 0.045);
+      border-color: transparent;
+      box-shadow: none;
+    }
+
+    :root[data-theme="win11"] .nav-btn[aria-current="page"]::before {
+      content: "";
+      position: absolute;
+      left: 0;
+      top: 9px;
+      bottom: 9px;
+      width: 3px;
+      border-radius: 999px;
+      background: var(--accent);
     }
 
     .badge {
@@ -164,7 +241,7 @@
       padding: 10px 11px;
       border-radius: 8px;
       background: var(--card-bg);
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       font-size: 11.5px;
       color: var(--text-secondary);
       line-height: 1.45;
@@ -217,10 +294,10 @@
       to { opacity: 1; transform: translateY(0); }
     }
 
-    /* Retro-Window Cards */
+    /* Retro-Window / Planner / Fluent Cards */
     .win-card {
       background: var(--card-bg);
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       border-radius: 8px;
       box-shadow: var(--card-shadow);
       margin-bottom: 14px;
@@ -230,7 +307,7 @@
     .win-bar {
       background: var(--titlebar-grad);
       color: var(--titlebar-text);
-      border-bottom: 1.5px solid var(--border-ink);
+      border-bottom: var(--border-width) solid var(--border-ink);
       padding: 5px 12px;
       display: flex;
       align-items: center;
@@ -238,6 +315,36 @@
       font-family: "Consolas", monospace;
       font-size: 11.5px;
       font-weight: 700;
+    }
+
+    :root[data-theme="dark"] .win-bar {
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 11px;
+      padding: 7px 14px;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root[data-theme="auto"] .win-bar {
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        font-size: 11px;
+        padding: 7px 14px;
+      }
+    }
+
+    :root[data-theme="win11"] .win-bar {
+      background: transparent;
+      border-bottom: 1px solid var(--border-ink);
+      padding: 11px 17px;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    :root[data-theme="win11"] .win-dots {
+      display: none;
     }
 
     .win-dots {
@@ -292,16 +399,32 @@
       font-size: 13.5px;
       padding: 8px 11px;
       border-radius: 6px;
-      border: 1.5px solid var(--border-soft);
+      border: var(--border-width) solid var(--border-soft);
       background: var(--subtle-bg);
       color: var(--text-primary);
       outline: none;
       width: 100%;
-      transition: border-color 0.14s ease;
+      transition: border-color 0.14s ease, box-shadow 0.14s ease;
     }
 
     input:focus, select:focus {
-      border-color: var(--border-ink);
+      border-color: var(--accent);
+    }
+
+    :root[data-theme="win11"] input[type="text"],
+    :root[data-theme="win11"] input[type="password"],
+    :root[data-theme="win11"] input[type="url"],
+    :root[data-theme="win11"] input[type="datetime-local"],
+    :root[data-theme="win11"] select {
+      background: #ffffff;
+      border: 1px solid rgba(0, 0, 0, 0.14);
+      border-bottom: 1.5px solid rgba(0, 0, 0, 0.36);
+      border-radius: 5px;
+    }
+
+    :root[data-theme="win11"] input:focus,
+    :root[data-theme="win11"] select:focus {
+      border-bottom: 2px solid var(--accent);
     }
 
     .btn {
@@ -310,7 +433,7 @@
       font-weight: 600;
       padding: 8px 14px;
       border-radius: 6px;
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       background: var(--card-bg);
       color: var(--text-primary);
       cursor: pointer;
@@ -322,46 +445,248 @@
     .btn:active { transform: translateY(1px); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
 
+    :root[data-theme="win11"] .btn {
+      border: 1px solid rgba(0, 0, 0, 0.1);
+      border-bottom-color: rgba(0, 0, 0, 0.2);
+      border-radius: 5px;
+      box-shadow: 0 1px 1px rgba(0, 0, 0, 0.03);
+    }
+
     .btn-primary {
       background: var(--accent);
       color: var(--accent-fg);
-      border-color: var(--border-ink);
+      border-color: var(--accent);
     }
     .btn-primary:hover { opacity: 0.92; background: var(--accent); }
+
+    :root[data-theme="win11"] .btn-primary {
+      border-color: #005fb8;
+      border-bottom-color: #00458a;
+    }
 
     .btn-ghost {
       border-color: transparent;
       background: transparent;
       padding: 6px 10px;
       color: var(--text-secondary);
+      box-shadow: none;
     }
     .btn-ghost:hover { color: var(--danger); background: var(--hover-bg); }
 
-    /* Theme button visibility branched via color-scheme */
-    .theme-opt-light { display: none; }
-    .theme-opt-dark { display: inline-flex; align-items: center; gap: 6px; }
-
-    @media (prefers-color-scheme: dark) {
-      .theme-opt-light { display: inline-flex; align-items: center; gap: 6px; }
-      .theme-opt-dark { display: none; }
+    /* Windows-style Settings Controls */
+    .win-setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
     }
 
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-light {
-      display: inline-flex;
+    .win-setting-info {
+      display: flex;
       align-items: center;
+      gap: 12px;
+      min-width: 220px;
+      flex: 1;
+    }
+
+    .win-setting-icon {
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-soft);
+      display: grid;
+      place-items: center;
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    .win-setting-title {
+      font-size: 14px;
+      font-weight: 600;
+    }
+
+    .win-setting-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    .win-select-wrap {
+      min-width: 210px;
+    }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+      margin-top: 14px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border-soft);
+    }
+
+    .theme-tile {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      padding: 10px;
+      border-radius: 7px;
+      border: var(--border-width) solid var(--border-soft);
+      background: var(--subtle-bg);
+      cursor: pointer;
+      transition: border-color 0.14s ease, background-color 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .theme-tile:hover {
+      background: var(--hover-bg);
+      border-color: var(--border-ink);
+    }
+
+    .theme-tile input[type="radio"] {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      pointer-events: none;
+    }
+
+    .theme-tile:has(input:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .theme-tile:has(input:checked) {
+      border-color: var(--accent);
+      background: var(--card-bg);
+      box-shadow: 0 0 0 1px var(--accent);
+    }
+
+    .theme-preview {
+      height: 62px;
+      border-radius: 5px;
+      padding: 7px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border: 1px solid rgba(128, 128, 140, 0.25);
+      overflow: hidden;
+    }
+
+    .tp-light {
+      background-color: #e6e2fb;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.65) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.65) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+
+    .tp-dark {
+      background-color: #070709;
+      background-image: linear-gradient(to right, rgba(255,255,255,0.06) 1px, transparent 1px),
+                        linear-gradient(to bottom, rgba(255,255,255,0.06) 1px, transparent 1px);
+      background-size: 12px 12px;
+    }
+
+    .tp-win11 {
+      background: radial-gradient(at 15% 15%, rgba(0, 103, 192, 0.16), transparent 60%), #f3f3f3;
+    }
+
+    .tp-auto {
+      background: linear-gradient(135deg, #e6e2fb 0%, #e6e2fb 49%, #0a0a0d 51%, #0a0a0d 100%);
+    }
+
+    .tp-mini-card {
+      height: 30px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 7px;
+      font-size: 9px;
+      font-weight: 700;
+    }
+
+    .tp-light .tp-mini-card { background: #fff; border: 1px solid #2b2945; color: #1f1c38; }
+    .tp-dark .tp-mini-card { background: #101015; border: 1px solid #383844; color: #f4f4f7; }
+    .tp-win11 .tp-mini-card { background: #fff; border: 1px solid rgba(0,0,0,0.09); box-shadow: 0 1px 3px rgba(0,0,0,0.06); color: #1a1a1a; }
+    .tp-auto .tp-mini-card { background: rgba(255,255,255,0.85); border: 1px solid rgba(0,0,0,0.18); color: #1a1a1a; }
+
+    .tp-pill {
+      width: 18px;
+      height: 8px;
+      border-radius: 999px;
+    }
+
+    .tp-light .tp-pill { background: #6c63ff; }
+    .tp-dark .tp-pill { background: #b388ff; }
+    .tp-win11 .tp-pill { background: #0067c0; }
+    .tp-auto .tp-pill { background: linear-gradient(90deg, #6c63ff 50%, #b388ff 50%); }
+
+    .theme-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 6px;
     }
-    :root:has(> head > meta[name="color-scheme"][content="dark"]) .theme-opt-dark {
-      display: none;
+
+    .theme-name {
+      font-size: 12.5px;
+      font-weight: 600;
     }
 
-    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-opt-light {
-      display: none;
+    .theme-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
     }
-    :root:has(> head > meta[name="color-scheme"][content="light"]) .theme-opt-dark {
-      display: inline-flex;
+
+    .theme-radio-dot {
+      width: 15px;
+      height: 15px;
+      border-radius: 50%;
+      border: 1.5px solid var(--border-ink);
+      display: grid;
+      place-items: center;
+      flex-shrink: 0;
+    }
+
+    .theme-tile:has(input:checked) .theme-radio-dot {
+      border-color: var(--accent);
+      background: var(--accent);
+    }
+
+    .theme-tile:has(input:checked) .theme-radio-dot::after {
+      content: "";
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--accent-fg);
+    }
+
+    .setting-kv {
+      display: flex;
       align-items: center;
-      gap: 6px;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 0;
+      border-top: 1px solid var(--border-soft);
+      font-size: 12.5px;
+    }
+
+    .setting-kv:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .setting-kv code {
+      font-family: "Consolas", monospace;
+      font-size: 11.5px;
+      background: var(--subtle-bg);
+      border: 1px solid var(--border-soft);
+      padding: 3px 7px;
+      border-radius: 5px;
+      color: var(--text-primary);
+      word-break: break-all;
     }
 
     .filters {
@@ -376,7 +701,7 @@
       font-size: 12px;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1.5px solid var(--border-soft);
+      border: var(--border-width) solid var(--border-soft);
       background: var(--card-bg);
       color: var(--text-secondary);
       cursor: pointer;
@@ -385,7 +710,7 @@
     .chip.active {
       background: var(--chip-active-bg);
       color: var(--chip-active-fg);
-      border-color: var(--border-ink);
+      border-color: var(--accent);
       font-weight: 600;
     }
 
@@ -398,14 +723,14 @@
 
     .task-row {
       background: var(--card-bg);
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       border-radius: 8px;
       padding: 11px 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      box-shadow: 2px 2px 0 var(--border-soft);
+      box-shadow: var(--nav-shadow);
       transition: background-color 0.14s ease;
     }
 
@@ -474,7 +799,7 @@
       width: 40px;
       height: 20px;
       border-radius: 999px;
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       background: var(--subtle-bg);
       position: relative;
       cursor: pointer;
@@ -539,7 +864,7 @@
       right: 22px;
       bottom: 18px;
       background: var(--card-bg);
-      border: 1.5px solid var(--border-ink);
+      border: var(--border-width) solid var(--border-ink);
       border-left: 5px solid var(--accent);
       border-radius: 8px;
       padding: 10px 14px;
@@ -580,6 +905,9 @@
           <span>Providers</span>
           <span class="badge" id="nav-provider-count">0</span>
         </button>
+        <button class="nav-btn" data-view="settings">
+          <span>Settings</span>
+        </button>
       </nav>
     </div>
 
@@ -592,10 +920,6 @@
     <header class="topbar">
       <h1 class="page-title" id="page-title">Tasks</h1>
       <div class="top-actions">
-        <button class="btn" id="btn-theme" type="button" title="Switch light or dark theme">
-          <span class="theme-opt-dark">&#9790; Dark</span>
-          <span class="theme-opt-light">&#9728; Light</span>
-        </button>
         <button class="btn" id="btn-check-due" type="button" title="Check expired task timers now">Check Timers</button>
       </div>
     </header>
@@ -744,6 +1068,127 @@
           </div>
         </div>
       </section>
+
+      <!-- Settings View -->
+      <section class="view" id="view-settings">
+        <div class="win-card">
+          <div class="win-bar">
+            <span>Personalization · Colors</span>
+            <span class="win-dots"><span>&#9472;</span><span>&#9633;</span><span>&#215;</span></span>
+          </div>
+          <div class="win-body">
+            <div class="win-setting-row">
+              <div class="win-setting-info">
+                <div class="win-setting-icon" aria-hidden="true">
+                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="8" cy="8" r="3.2" />
+                    <path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1" />
+                  </svg>
+                </div>
+                <div>
+                  <div class="win-setting-title">Choose your mode</div>
+                  <div class="win-setting-sub">Switch between Windows 11 Default, Light, Dark (PixelNote), or System.</div>
+                </div>
+              </div>
+              <div class="win-select-wrap">
+                <select id="theme-select" aria-label="Choose your mode">
+                  <option value="auto">Use system setting</option>
+                  <option value="win11">Windows 11 (Default)</option>
+                  <option value="light">Light (Pastel Grid)</option>
+                  <option value="dark">Dark (PixelNote)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="theme-grid" role="radiogroup" aria-label="App theme presets">
+              <label class="theme-tile">
+                <input type="radio" name="app-theme" value="auto" />
+                <div class="theme-preview tp-auto">
+                  <div class="tp-mini-card">
+                    <span>Auto</span>
+                    <span class="tp-pill"></span>
+                  </div>
+                </div>
+                <div class="theme-meta">
+                  <div>
+                    <div class="theme-name">System</div>
+                    <div class="theme-sub" id="sys-theme-hint">Match Windows</div>
+                  </div>
+                  <span class="theme-radio-dot" aria-hidden="true"></span>
+                </div>
+              </label>
+
+              <label class="theme-tile">
+                <input type="radio" name="app-theme" value="win11" />
+                <div class="theme-preview tp-win11">
+                  <div class="tp-mini-card">
+                    <span>Fluent</span>
+                    <span class="tp-pill"></span>
+                  </div>
+                </div>
+                <div class="theme-meta">
+                  <div>
+                    <div class="theme-name">Windows 11</div>
+                    <div class="theme-sub">Default Mica</div>
+                  </div>
+                  <span class="theme-radio-dot" aria-hidden="true"></span>
+                </div>
+              </label>
+
+              <label class="theme-tile">
+                <input type="radio" name="app-theme" value="light" />
+                <div class="theme-preview tp-light">
+                  <div class="tp-mini-card">
+                    <span>Pastel</span>
+                    <span class="tp-pill"></span>
+                  </div>
+                </div>
+                <div class="theme-meta">
+                  <div>
+                    <div class="theme-name">Light</div>
+                    <div class="theme-sub">Pastel Grid</div>
+                  </div>
+                  <span class="theme-radio-dot" aria-hidden="true"></span>
+                </div>
+              </label>
+
+              <label class="theme-tile">
+                <input type="radio" name="app-theme" value="dark" />
+                <div class="theme-preview tp-dark">
+                  <div class="tp-mini-card">
+                    <span>Planner</span>
+                    <span class="tp-pill"></span>
+                  </div>
+                </div>
+                <div class="theme-meta">
+                  <div>
+                    <div class="theme-name">Dark</div>
+                    <div class="theme-sub">PixelNote Matte</div>
+                  </div>
+                  <span class="theme-radio-dot" aria-hidden="true"></span>
+                </div>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="win-card">
+          <div class="win-bar">
+            <span>System · Storage</span>
+            <span class="win-dots"><span>&#9472;</span><span>&#9633;</span><span>&#215;</span></span>
+          </div>
+          <div class="win-body">
+            <div class="setting-kv">
+              <span class="win-setting-sub" style="margin:0;">Local data folder</span>
+              <code id="settings-data-dir">Loading...</code>
+            </div>
+            <div class="setting-kv">
+              <span class="win-setting-sub" style="margin:0;">Active notification providers</span>
+              <span id="settings-providers">None</span>
+            </div>
+          </div>
+        </div>
+      </section>
     </div>
   </main>
 
@@ -752,37 +1197,63 @@
   <script>
     const colorSchemeMeta = document.querySelector('meta[name="color-scheme"]');
     const systemDarkQuery = window.matchMedia("(prefers-color-scheme: dark)");
+    const themeSelectEl = document.getElementById("theme-select");
+    const themeRadios = document.querySelectorAll('input[name="app-theme"]');
 
-    function applyColorScheme(value) {
-      colorSchemeMeta.content = value || "light dark";
+    function normalizeTheme(value) {
+      return ["auto", "win11", "light", "dark"].includes(value) ? value : "auto";
     }
 
-    function currentRenderedTheme() {
-      if (colorSchemeMeta.content === "light" || colorSchemeMeta.content === "dark") {
-        return colorSchemeMeta.content;
+    function applyTheme(value, persist = false) {
+      const theme = normalizeTheme(value);
+      document.documentElement.dataset.theme = theme;
+      if (theme === "win11") {
+        colorSchemeMeta.content = "light";
+      } else if (theme === "light" || theme === "dark") {
+        colorSchemeMeta.content = theme;
+      } else {
+        colorSchemeMeta.content = "light dark";
       }
-      return systemDarkQuery.matches ? "dark" : "light";
+
+      if (themeSelectEl && themeSelectEl.value !== theme) {
+        themeSelectEl.value = theme;
+      }
+      themeRadios.forEach((r) => {
+        r.checked = r.value === theme;
+      });
+
+      const hint = document.getElementById("sys-theme-hint");
+      if (hint) {
+        hint.textContent = systemDarkQuery.matches ? "Currently Dark" : "Currently Light";
+      }
+
+      if (persist) {
+        try {
+          if (theme === "auto") {
+            localStorage.removeItem("echonote-theme");
+          } else {
+            localStorage.setItem("echonote-theme", theme);
+          }
+        } catch {}
+      }
     }
 
-    document.getElementById("btn-theme").addEventListener("click", () => {
-      const target = currentRenderedTheme() === "dark" ? "light" : "dark";
-      const systemTheme = systemDarkQuery.matches ? "dark" : "light";
-      try {
-        if (target === systemTheme) {
-          localStorage.removeItem("color-scheme");
-          applyColorScheme("light dark");
-        } else {
-          localStorage.setItem("color-scheme", target);
-          applyColorScheme(target);
-        }
-      } catch {
-        applyColorScheme(target);
-      }
+    applyTheme((() => {
+      try { return localStorage.getItem("echonote-theme") || "auto"; } catch { return "auto"; }
+    })(), false);
+
+    themeSelectEl.addEventListener("change", (e) => applyTheme(e.target.value, true));
+    themeRadios.forEach((radio) => {
+      radio.addEventListener("change", (e) => {
+        if (e.target.checked) applyTheme(e.target.value, true);
+      });
     });
 
+    systemDarkQuery.addEventListener("change", () => applyTheme(document.documentElement.dataset.theme || "auto", false));
+
     window.addEventListener("storage", (e) => {
-      if (e.key === "color-scheme") {
-        applyColorScheme(e.newValue ?? "light dark");
+      if (e.key === "echonote-theme") {
+        applyTheme(e.newValue || "auto", false);
       }
     });
 
@@ -890,6 +1361,15 @@
       document.getElementById("inp-ha-service").value = ha.service || "persistent_notification/create";
       document.getElementById("inp-ha-entity").value = ha.entity_id || "";
       document.getElementById("st-ha").textContent = ha.configured ? `Connected (${ha.masked_token})` : "Not configured";
+
+      const dataDirEl = document.getElementById("settings-data-dir");
+      if (dataDirEl) dataDirEl.textContent = appState.data_dir || "Local folder";
+      const provEl = document.getElementById("settings-providers");
+      if (provEl) {
+        provEl.textContent = enabled.length
+          ? enabled.map(name => name.replace("_", " ")).join(", ")
+          : "None";
+      }
     }
 
     async function loadState() {

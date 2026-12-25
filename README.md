@@ -4,44 +4,78 @@
 
 # EchoNote
 
-**Write a task on your Windows PC and get a reminder chime on your Amazon Alexa.**
+**Type a task on your Windows PC and get notified on your Amazon Alexa.**
 
 </div>
 
 ---
 
-## How to Get Started (2 Steps)
+## Get Started in 2 Easy Steps
 
 ### Step 1: Download & Open
-1. Click here to download: [**Download EchoNote for Windows**](https://github.com/ismailshah-CS/echonote/releases/latest) *(click **`EchoNote-Windows.zip`**)*.
-2. Right-click the downloaded file -> **Extract All**.
-3. Open the folder and double-click **`EchoNote`**.
-   * *That’s it — no installation needed. It also adds an **`EchoNote`** icon to your Desktop.*
+1. Click here to download: [**Download EchoNote for Windows**](https://github.com/ismailshah-CS/echonote/releases/latest) *(choose **`EchoNote-Windows.zip`**)*.
+2. Right-click the downloaded `.zip` file -> **Extract All**.
+3. Open the extracted **`EchoNote`** folder and double-click **`EchoNote`** *(shown as `EchoNote.vbs` if file extensions are turned on)*.
+   * *No installer or Python setup needed. On first run, it automatically creates an **`EchoNote`** shortcut on your Desktop and sets up 1-minute background timer checks.*
 
-### Step 2: Connect Your Alexa (One-Time)
+### Step 2: Connect Your Alexa (One-Time Setup)
 1. Open the **Amazon Alexa** app on your phone -> tap **More** -> **Skills & Games**.
 2. Search for **Notify Me**, tap **Enable to Use**, and sign in with your Amazon account.
 3. Say **"Alexa, open Notify Me"** out loud to your Echo speaker.
-4. Open your email, copy the code it sent you (starts with `nmac.`), paste it inside **EchoNote -> Providers -> Notify Me**, switch **Enabled** ON, and click **Save**.
+4. Check your email for the code starting with `nmac.` and copy it.
+5. In **EchoNote**, open **Providers** -> **Amazon Alexa · Notify Me**:
+   * Paste the code into **Access Code**.
+   * Turn **Enabled** **ON**.
+   * Click **Save**, then click **Test Echo** — your Alexa will chime right away.
 
 ---
 
 ## How to Use EchoNote
 
-* **Add a task:** Type what you need to do and press **Enter**. Your Alexa will chime right away.
-* **Set a reminder timer:** Before pressing Enter, pick a timer (like **10 minutes**, **30 minutes**, **1 hour**) or choose an exact **Date & Time**. If you don't finish it in time, Alexa reminds you automatically.
-* **Hear your tasks:** When your Alexa chimes or glows yellow, say **"Alexa, what did I miss?"**
-* **Finish or delete:** Click the box next to a task when you’re done, or click **Remove**.
+* **Add a task:** Open **Tasks**, type what you need to do, and press **Enter** (or click **Add Task**). Your Alexa chimes right away.
+* **Set a reminder timer:** Pick a **Reminder timer** (`In 10 minutes`, `In 30 minutes`, `In 1 hour`, `In 2 hours`, `Tomorrow 9:00 AM`, or **Pick date & time**) before adding the task. If it isn't checked off before time runs out, Alexa reminds you automatically. *(You can also click **Check Timers** at the top anytime.)*
+* **Hear your tasks on Alexa:** When your Echo chimes or glows yellow, say **"Alexa, what are my notifications?"**
+* **Finish or remove a task:** Tick the checkbox next to a task when done, or click **Remove**. Use **All / Active / With Timer / Completed** to filter your list.
+* **Change the app theme:** Open **Settings** on the left and choose **System**, **Windows 11 (Default)**, **Light (Pastel Grid)**, or **Dark (PixelNote)** under **Choose your mode**.
 
 ---
 
 <details>
-<summary>Optional: Voice Monkey, Home Assistant &amp; Developer Info</summary>
+<summary>Optional: Voice Monkey (Spoken Announcements), Home Assistant &amp; Developer Setup</summary>
 
 <br/>
 
-* **Alexa Spoken Announcements (Voice Monkey):** Enable **Voice Monkey** in your Alexa app, create a link at [voicemonkey.io](https://voicemonkey.io/), and paste it into **EchoNote -> Providers -> Voice Monkey**.
-* **Home Assistant:** Go to **Home Assistant -> Profile -> Security -> Long-Lived Access Tokens -> Create Token**, and paste your address and token into **EchoNote -> Providers -> Home Assistant**.
+### Alexa Spoken Announcements (Voice Monkey)
+Want Alexa to speak tasks out loud automatically without asking?
+1. Enable the **Alexa Voice Monkey** skill in your Alexa phone app (using the same Amazon store region as your Echo, e.g. `amazon.in` or `amazon.com`).
+2. At [voicemonkey.io](https://voicemonkey.io/), create a **Speaker** and set up the Alexa Routine in your Alexa app:
+   * **More -> Routines -> +**
+   * **When this happens:** `Smart Home -> Alexa Voice Monkey v3 -> VM Speakers -> <Your Speaker>`
+   * **Add action:** `Skills -> Voice Monkey` *(do not use a typed Custom command)*
+   * **From:** Select your physical Echo speaker and **Save**.
+3. In Voice Monkey, create an **Inbound Webhook** with an **Announcement** action for your speaker and set Speech Text to `{WEBHOOK.<your-webhook-name>.message}`.
+4. Copy the webhook URL (`https://api-v3.voicemonkey.io/catch/...`), paste it into **EchoNote -> Providers -> Amazon Alexa · Voice Monkey**, turn **Enabled** **ON**, click **Save**, and click **Test TTS**.
+
+### Home Assistant
+1. In Home Assistant, go to **Profile -> Security -> Long-Lived Access Tokens -> Create Token**.
+2. Open **EchoNote -> Providers -> Home Assistant** and fill in:
+   * **Home Assistant URL** (e.g. `http://homeassistant.local:8123`)
+   * **Service** (default `persistent_notification/create`, or a `notify/...` / `tts/...` service)
+   * **Long-Lived Access Token**
+   * **Target Entity ID** *(optional, e.g. `media_player.echo_dot`)*
+3. Turn **Enabled** **ON**, click **Save**, and click **Test Home Assistant**.
+
+### Run From Source (Developers)
+* Requires **Python 3.10+** on Windows.
+* Clone the repository and double-click `Setup.bat` (creates the Desktop shortcut, background reminder task `EchoNoteReminder`, and global `todo` terminal command), or run `python app.py`.
+* Run tests with:
+  ```powershell
+  python -m unittest -v test_todo.py
+  ```
+* Build the portable Windows zip with:
+  ```powershell
+  .\build-portable.ps1
+  ```
 
 <br/>
 
