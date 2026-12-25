@@ -12,14 +12,15 @@
 
 ---
 
-Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pairs a local Markdown/JSON checklist with the **Notify Me** skill—giving you a yellow-ring alert on your Echo whenever you add a task from your terminal or desktop popup.
+Amazon deprecated the third-party Alexa Lists API in July 2024, so this tool pairs a local checklist with the **Notify Me** skill—giving you a yellow-ring alert on your Echo whenever you add a task from your laptop.
 
-```powershell
-todo add "Ship weekend build"   # saves locally + pings Echo
-todo ui                           # opens quick-add desktop popup
-todo list                         # show tasks
-todo done 1                       # mark complete
-```
+## 3-Step Setup (No Coding Needed)
+
+1. **Get your Alexa code:** Open the **Amazon Alexa** app → enable the **Notify Me** skill → say *"Alexa, open Notify Me"* and copy the code from your email.
+2. **Download & double-click `Setup.bat`:** Click **Code → Download ZIP** above, extract the folder, and double-click **`Setup.bat`** *(requires Python 3.10+)*.
+3. **Paste your code once:** When the **`Alexa Todo`** popup opens, paste your code — then type any task and press **Enter** to chime your Echo.
+
+*(A **`Alexa Todo`** icon is also added to your Desktop, and `todo` works from any CMD/PowerShell window.)*
 
 ---
 
@@ -28,30 +29,19 @@ todo done 1                       # mark complete
 ![Bento Overview](assets/workflow.png)
 
 <details>
-<summary>View step-by-step flowchart</summary>
+<summary>View step-by-step flowchart &amp; CLI commands</summary>
 
 <br/>
 
 ![Architecture Flowchart](assets/flowchart.png)
 
-</details>
-
----
-
-## Quick Setup
-
-1. Enable **Notify Me** in the Amazon Alexa app and say *"Alexa, open Notify Me"* to get your access code.
-2. Clone and add your key locally (`.env` and task files stay gitignored):
-
 ```powershell
-git clone https://github.com/ismailshah-CS/alexa-todo.git
-cd alexa-todo
-copy .env.example .env
-```
-
-3. Paste `NOTIFY_ME_ACCESS_CODE=nmac.YOUR_CODE` into `.env`, install shortcuts (optional), and run tests:
-
-```powershell
-.\install-shortcut.ps1           # adds global `todo` command + Desktop popup icon
+todo add "Ship weekend build"   # save locally + chime Echo
+todo ui                           # open desktop popup
+todo list                         # show tasks
+todo done 1                       # mark complete
+todo remove 1                     # delete task
 python -m unittest -v test_todo.py
 ```
+
+</details>

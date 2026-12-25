@@ -6,10 +6,15 @@ import sys
 import threading
 import tkinter as tk
 from pathlib import Path
-from tkinter import ttk
+from tkinter import simpledialog, ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import todo
+
+
+def save_access_code(code: str) -> None:
+    """Write NOTIFY_ME_ACCESS_CODE into the local .env file."""
+    todo.ENV_PATH.write_text(f"NOTIFY_ME_ACCESS_CODE={code.strip()}\n", encoding="utf-8")
 
 
 class AlexaTodoPopup:
@@ -30,6 +35,31 @@ class AlexaTodoPopup:
 
         self._build_ui()
         self.refresh_list()
+        self.root.after(150, self.ensure_access_code)
+
+    def _prompt_and_save_key(self, title: str, prompt: str) -> bool:
+        """Ask the user for their Notify Me access code and persist it to .env."""
+        code = simpledialog.askstring(title, prompt, parent=self.root)
+        if code and code.strip():
+            save_access_code(code)
+            return True
+        return False
+
+    def ensure_access_code(self) -> None:
+        """Prompt once for the Notify Me access code if .env is not configured yet."""
+        try:
+            todo.load_access_code()
+            return
+        except RuntimeError:
+            pass
+
+        if self._prompt_and_save_key(
+            "One-Time Setup",
+            "Paste your Notify Me Access Code (from your email, starts with nmac.):",
+        ):
+            self.status_var.set("Access code saved to .env — ready!")
+        else:
+            self.status_var.set("Setup incomplete: click 'Set Key' to paste your Notify Me code.")
 
     def _build_ui(self) -> None:
         header = tk.Frame(self.root, bg="#fafafa", padx=16, pady=12)
@@ -117,6 +147,7 @@ class AlexaTodoPopup:
 
         ttk.Button(footer, text="Mark Done", command=self.on_done).pack(side="left")
         ttk.Button(footer, text="Remove", command=self.on_remove).pack(side="left", padx=(8, 0))
+        ttk.Button(footer, text="Set Key", command=self.on_set_key).pack(side="left", padx=(8, 0))
         ttk.Button(footer, text="Close (Esc)", command=self.root.destroy).pack(side="right")
 
         self.root.bind("<Escape>", lambda _e: self.root.destroy())
@@ -176,6 +207,13 @@ class AlexaTodoPopup:
         todo.cmd_remove(idx)
         self.refresh_list()
         self.status_var.set(f"Removed #{idx}.")
+
+    def on_set_key(self) -> None:
+        if self._prompt_and_save_key(
+            "Notify Me Access Code",
+            "Paste your Notify Me Access Code (starts with nmac.):",
+        ):
+            self.status_var.set("Access code updated in .env.")
 
 
 def main() -> None:

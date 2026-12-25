@@ -73,6 +73,19 @@ class TodoTests(unittest.TestCase):
         with self.assertRaises(SystemExit):
             todo.cmd_remove(1)
 
+    def test_save_access_code_creates_env(self) -> None:
+        import importlib.util
+
+        spec = importlib.util.spec_from_file_location("popup_mod", Path(self.orig_paths[0]) / "popup.pyw")
+        popup_mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(popup_mod)
+
+        self.env.unlink()
+        with self.assertRaises(RuntimeError):
+            todo.load_access_code()
+        popup_mod.save_access_code("  nmac.NEWKEY999  ")
+        self.assertEqual(todo.load_access_code(), "nmac.NEWKEY999")
+
 
 if __name__ == "__main__":
     unittest.main()
