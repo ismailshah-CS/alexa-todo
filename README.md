@@ -4,53 +4,42 @@
 
 # Alexa Todo
 
-**A clean Windows PC app that keeps your to-do list, sets missed-task timers, and sends alerts to Amazon Alexa or Home Assistant.**
+**A clean Windows PC app that keeps your to-do list, sets timers, and alerts Amazon Alexa or Home Assistant.**
 
 </div>
 
 ---
 
-## Step 1: Download & Install on Your Windows PC
+## Get Started in 2 Steps
 
-1. **Install Python (one-time):** Download Python from [python.org/downloads](https://www.python.org/downloads/). During installation, make sure to check **"Add python.exe to PATH"**.
-2. **Download this app:** Scroll to the top of this page, click the green **`<> Code`** button, and click **Download ZIP**.
-3. **Extract & Run Setup:** Right-click the downloaded ZIP file -> **Extract All** -> open the extracted folder and double-click **`Setup.bat`**.
-   * This adds an **`Alexa Todo`** icon to your Desktop, turns on background missed-task reminders, and opens the app.
+### 1. Download & Open the App
+1. Download **`AlexaTodo-Windows.zip`** from the [**Latest Release**](https://github.com/ismailshah-CS/alexa-todo/releases/latest).
+2. Right-click the ZIP -> **Extract All** -> open the folder and double-click **`Alexa Todo`** (`Alexa Todo.vbs`).
+   * *No Python setup or coding needed — it opens directly and pins an **`Alexa Todo`** icon to your Desktop.*
 
----
+### 2. Paste Your Code
+Open the **Providers** tab inside the app, turn **Enabled** ON for the one you want, paste your code, and click **Save** -> **Test**:
 
-## Step 2: Connect Your Alexa (or Home Assistant)
-
-Open **`Alexa Todo`** from your Desktop, click **Providers** on the left menu, and connect any option below:
-
-### Option A: Amazon Alexa — Chime & Yellow Ring (Notify Me)
-1. Open the **Amazon Alexa** app on your phone -> **More** -> **Skills & Games**.
-2. Search for **Notify Me** -> tap **Enable to Use** and link your Amazon account.
-3. Say **"Alexa, open Notify Me"** out loud to your Echo device.
-4. Check your email from Notify Me and copy the access code (starts with `nmac.`).
-5. In the **Alexa Todo** app -> **Providers** -> paste the code into **Notify Me**, switch **Enabled** ON, and click **Save** -> **Test Echo**.
-
-### Option B: Amazon Alexa — Spoken Announcement (Voice Monkey)
-1. Enable the **Voice Monkey** skill in your Alexa app, sign in at [voicemonkey.io](https://voicemonkey.io/), and create an **Inbound Webhook** for your Echo.
-2. Paste that webhook link into **Voice Monkey** in the **Providers** tab, switch **Enabled** ON, and click **Save** -> **Test TTS**.
-
-### Option C: Home Assistant (Optional)
-1. In Home Assistant, click your profile icon (bottom-left) -> **Security** -> **Long-Lived Access Tokens** -> **Create Token**.
-2. Enter your Home Assistant address (for example `http://homeassistant.local:8123`) and token under **Home Assistant** in **Providers**, switch **Enabled** ON, and click **Save** -> **Test Home Assistant**.
+* **Amazon Alexa (Chime & Yellow Ring — Notify Me):**
+  In your Alexa phone app enable **Notify Me** -> say *"Alexa, open Notify Me"* -> copy the `nmac....` code from your email and paste it here.
+* **Amazon Alexa (Spoken Out Loud — Voice Monkey):**
+  Enable **Voice Monkey** in your Alexa app, create a webhook at [voicemonkey.io](https://voicemonkey.io/), and paste that link here.
+* **Home Assistant:**
+  In Home Assistant go to **Profile -> Security -> Long-Lived Access Tokens -> Create Token**, and paste your URL + token here.
 
 ---
 
-## Step 3: How to Use the App
+## How to Use
 
-* **Add a task:** Open **`Alexa Todo`** from your Desktop, type your task in the box, and press **Enter**. Your Echo will immediately chime and glow yellow.
-* **Add a missed-task timer:** Before pressing Enter, pick a quick timer (**10 minutes**, **30 minutes**, **1 hour**, **Tomorrow 9:00 AM**) or click the **Date & Time** calendar box to pick an exact day and time. If you don't check off the task before that time, Alexa sends you a missed-task reminder automatically (even if you closed the app window).
-* **Listen on Alexa:** Whenever your Echo chimes or lights up yellow, say **"Alexa, what did I miss?"**
-* **Finish or delete tasks:** Click the checkbox next to a task when you finish it, use the filter tabs (**All**, **Active**, **With Timer**, **Completed**), or click **Remove**.
+* **Add a task:** Type your task and press **Enter** — your Echo chimes right away.
+* **Set a timer:** Pick **10 min**, **30 min**, **1 hr**, **Tomorrow 9 AM**, or choose any **Date & Time** from the calendar box. If you don't finish it in time, Alexa reminds you automatically.
+* **Hear your tasks on Echo:** Say **"Alexa, what did I miss?"**
+* **Finish or delete:** Click the checkbox when done, or click **Remove**.
 
 ---
 
 <details>
-<summary>For Developers: Architecture &amp; Terminal Commands</summary>
+<summary>Architecture &amp; Developer Notes</summary>
 
 <br/>
 
@@ -59,15 +48,5 @@ Open **`Alexa Todo`** from your Desktop, click **Providers** on the left menu, a
 <br/>
 
 ![Architecture Flowchart](assets/flowchart.png)
-
-```powershell
-todo ui                           # open desktop app
-todo add "Ship build" --in 30m    # add task with timer
-todo list                         # list tasks
-todo done 1                       # mark task #1 done
-todo remove 1                     # remove task #1
-todo check-due                    # notify overdue timers
-python -m unittest -v test_todo.py
-```
 
 </details>

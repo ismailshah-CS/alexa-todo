@@ -203,28 +203,57 @@ def find_edge_exe() -> str | None:
     return None
 
 
-def ensure_frozen_background_task() -> None:
-    """When running as standalone AlexaTodo.exe, register the 1-min reminder task silently."""
-    if not getattr(sys, "frozen", False) or os.name != "nt":
+def ensure_background_integration() -> None:
+    """In standalone/portable mode, register Desktop shortcut & 1-min timer task silently."""
+    if os.name != "nt":
         return
+    is_frozen = getattr(sys, "frozen", False)
+    portable_pw = BASE_DIR / "runtime" / "pythonw.exe"
+    if not is_frozen and not portable_pw.is_file():
+        return
+
     flags = getattr(subprocess, "CREATE_NO_WINDOW", 0)
-    cmd = [
-        "schtasks",
-        "/Create",
-        "/F",
-        "/SC",
-        "MINUTE",
-        "/MO",
-        "1",
-        "/TN",
-        "AlexaTodoReminder",
-        "/TR",
-        f'"{sys.executable}" check-due',
-    ]
+    if is_frozen:
+        task_cmd = f'"{sys.executable}" check-due'
+        sc_target = str(sys.executable)
+        sc_args = ""
+    else:
+        todo_py = BASE_DIR / "todo.py"
+        task_cmd = f'"{portable_pw}" "{todo_py}" check-due'
+        sc_target = str(portable_pw)
+        sc_args = f'"{BASE_DIR / "app.py"}"'
+
     try:
-        subprocess.run(cmd, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, creationflags=flags)
+        subprocess.run(
+            ["schtasks", "/Create", "/F", "/SC", "MINUTE", "/MO", "1", "/TN", "AlexaTodoReminder", "/TR", task_cmd],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            creationflags=flags,
+        )
     except Exception:  # noqa: BLE001
         pass
+
+    # Create Desktop shortcut if missing in portable mode
+    if not is_frozen:
+        icon_arg = str(ICON_ICO) if ICON_ICO.is_file() else ""
+        ps_script = (
+            '$W=New-Object -ComObject WScript.Shell;'
+            'foreach($d in @([Environment]::GetFolderPath("Desktop"),(Join-Path $env:USERPROFILE "Desktop"))|Select -Unique){'
+            'if(Test-Path $d){$p=Join-Path $d "Alexa Todo.lnk";'
+            'if(-not (Test-Path $p)){$s=$W.CreateShortcut($p);'
+            f'$s.TargetPath="{sc_target}";$s.Arguments=\'{sc_args}\';$s.WorkingDirectory="{BASE_DIR}";'
+            + (f'$s.IconLocation="{icon_arg}";' if icon_arg else "")
+            + '$s.Save()}}}'
+        )
+        try:
+            subprocess.run(
+                ["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-Command", ps_script],
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.DEVNULL,
+                creationflags=flags,
+            )
+        except Exception:  # noqa: BLE001
+            pass
 
 
 def _due_poll_loop(stop_event: threading.Event) -> None:
@@ -241,7 +270,7 @@ def main() -> None:
         todo.main()
         return
 
-    ensure_frozen_background_task()
+    ensure_background_integration()
     server = ThreadingHTTPServer(("127.0.0.1", 0), AppHandler)
     port = server.server_address[1]
     url = f"http://127.0.0.1:{port}/"
